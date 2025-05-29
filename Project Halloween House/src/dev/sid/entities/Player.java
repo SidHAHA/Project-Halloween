@@ -30,7 +30,7 @@ public class Player extends Entity
 	private static enum PlayerState
 	{
 		IDLE, 
-		ACCELERATING, SPRINTING, DEACCELERATING, TURNING,
+		ACCELERATING, SPRINTING, DEACCELERATING, TURNING
 	}
 	
 	private PlayerState walkState;
