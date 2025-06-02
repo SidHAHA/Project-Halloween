@@ -30,7 +30,7 @@ public class Player extends Entity
 	private static enum PlayerState
 	{
 		IDLE, 
-		ACCELERATING, SPRINTING, DEACCELERATING, TURNING,
+		ACCELERATING, SPRINTING, DEACCELERATING, TURNING
 	}
 	
 	private PlayerState walkState;
@@ -56,7 +56,7 @@ public class Player extends Entity
 		
 		walkState = PlayerState.IDLE;
 		
-		sprintVel = 2.5f; xAcc = 0.3f; xDeacc = 0.05f;
+		sprintVel = 2.5f; xAcc = 0.05f; xDeacc = 0.05f;
 		walkingDir = 0;
 		
 		gravity = 0.3f;
@@ -87,7 +87,10 @@ public class Player extends Entity
 			if(xvel < sprintVel)
 			{
 				xvel += xAcc;
+				
 				walkState = PlayerState.ACCELERATING;
+				if(xvel < 0) // velocity to the left
+					walkState = PlayerState.TURNING;
 			}
 			else
 			{
@@ -103,7 +106,10 @@ public class Player extends Entity
 			if(-xvel < sprintVel)
 			{
 				xvel -= xAcc;
+				
 				walkState = PlayerState.ACCELERATING;
+				if(-xvel < 0) // velocity to the right
+					walkState = PlayerState.TURNING;
 			}
 			else
 			{
@@ -132,6 +138,7 @@ public class Player extends Entity
 		}
 		
 		xMove = xvel;
+		System.out.println(walkState + ";" + xvel);
 	}
 	
 	private void animate()
@@ -145,7 +152,7 @@ public class Player extends Entity
 		}
 	}
 	
-	private void jump()
+	private void jump() // TODO change completely later
 	{
 		if(Game.keyInput.jump.clicked && isGrounded())
 		{
@@ -192,7 +199,7 @@ public class Player extends Entity
 		
 		
 		// temp
-		if(isGrounded()) { 
+		if(isGrounded()) {
 			g.setColor(Color.BLACK);
 			g.fillRect(0, 0, Game.SCALE * 4, Game.SCALE * 4);
 		}
