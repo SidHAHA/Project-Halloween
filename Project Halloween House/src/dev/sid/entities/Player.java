@@ -56,7 +56,9 @@ public class Player extends Entity
 		
 		walkState = PlayerState.IDLE;
 		
-		sprintVel = 2.5f; xAcc = 0.05f; xDeacc = 0.05f;
+		sprintVel = 2.5f;
+//		xAcc = 0.05f; xDeacc = 0.05f;
+		xAcc = sprintVel/10; xDeacc = sprintVel/4;
 		walkingDir = 0;
 		
 		gravity = 0.3f;

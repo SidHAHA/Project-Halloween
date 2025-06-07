@@ -4,13 +4,15 @@ import javax.swing.JFrame;
 
 public class LevelEditor
 {
-	private JFrame frame;
+	public static JFrame frame;
 	
-	private MenuBar menuBar;
-	private CanvasArea canvas;
+	public static MenuBar menuBar;
+	private static CanvasArea canvas;
 	// objects and entities and tiles selector
 	
-	private void initWindow()
+	public static LevelFile currentLevel;
+	
+	private static void initWindow()
 	{
 		frame = new JFrame("Level Editor");
 		
@@ -26,17 +28,15 @@ public class LevelEditor
 		
 		frame.pack();
 		frame.setVisible(true);
-		
 	}
 	
 	public static void main(String arg[])
 	{
-		LevelEditor le = new LevelEditor();
-		le.initWindow();
+		initWindow();
 		
 		while(true) // program loop
 		{
-			le.canvas.render();
+			canvas.render();
 		}
 	}
 }

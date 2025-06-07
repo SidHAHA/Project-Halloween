@@ -5,9 +5,6 @@ public class LevelData
 	// TODO CLASS
 	
 	
-	
-	
-	
 	// blockmap - 2d array (stored as text in the file)
 	// cameramap - arraylist of rectangle dimensions (x,y,w,h) (and stored as text in the file)
 	// texture map - image file, linked to level file thru its filepath

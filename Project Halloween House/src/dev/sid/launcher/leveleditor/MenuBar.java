@@ -1,22 +1,28 @@
 package dev.sid.launcher.leveleditor;
 
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 
-public class MenuBar
+public class MenuBar implements ActionListener
 {
 	// tuto - menubar contains menus which contain menuitems
 	
 	private static JMenuBar menuBar;
 	
-	private static JMenu file, edit, sets, mode;
+	private static JMenu file, edit, sets, mode, view;
 	
 	private static JMenuItem openLevel, newLevel, saveLevel;
 	private static JMenuItem resize;
 	private static JMenuItem tilesets;
 	private static JMenuItem blockMap, blocks, cameraMap, entities, objects, bgfg;
+	private static JMenuItem showBlocks; // and stuff like showcambounds, etc
 	
 	public void initMenuBar(JFrame frame)
 	{
@@ -30,10 +36,14 @@ public class MenuBar
 		file.add(openLevel);
 		file.add(newLevel);
 		file.add(saveLevel);
+		openLevel.addActionListener(this);
+		newLevel.addActionListener(this);
+		saveLevel.addActionListener(this);
 		
 		edit = new JMenu("Edit");
 		resize = new JMenuItem("Resize Level");
 		edit.add(resize);
+		resize.addActionListener(this);
 		
 		sets = new JMenu("Sets");
 		tilesets = new JMenuItem("Tile Sets");
@@ -54,10 +64,60 @@ public class MenuBar
 		mode.add(entities);
 		mode.add(objects);
 		mode.add(bgfg);
+		blockMap.addActionListener(this);
+		blocks.addActionListener(this);
+		cameraMap.addActionListener(this);
+		entities.addActionListener(this);
+		objects.addActionListener(this);
+		bgfg.addActionListener(this);
+		
+		view = new JMenu("View");
+		showBlocks = new JMenuItem("Show Blocks - B");
+		showBlocks.setMnemonic(KeyEvent.VK_B);
+		view.add(showBlocks);
+		showBlocks.addActionListener(this);
 		
 		menuBar.add(file);
 		menuBar.add(edit);
 		menuBar.add(mode);
 		menuBar.add(sets);
+		menuBar.add(view);
+	}
+	
+	public void actionPerformed(ActionEvent e)
+	{
+		if(e.getSource() == openLevel)
+		{
+			String fileName = JOptionPane.showInputDialog(LevelEditor.frame, "Level File Name", "Unnamed");
+			String path = "res/LevelData/" + fileName + ".txt";
+			
+			LevelFile.loadFile(path);
+			System.out.println("Loaded");
+		}
+		
+		
+		if(e.getSource() == newLevel)
+		{
+			// TODO: temporary (make a better singular pop up window)
+			int width = Integer.parseInt(JOptionPane.showInputDialog(LevelEditor.frame, "Width", 0));
+			int height = Integer.parseInt(JOptionPane.showInputDialog(LevelEditor.frame, "Height", 0));
+			
+			LevelEditor.currentLevel = new LevelFile(width, height);
+		}
+		
+		
+		if(e.getSource() == saveLevel)
+		{
+			if(LevelEditor.currentLevel == null) {
+				System.out.println("No level available dumbass!!");
+				return;
+			}
+			LevelEditor.currentLevel.saveFile();
+			System.out.println("saved :3");
+		}
+		
+		
+		if(e.getSource() == showBlocks && LevelEditor.currentLevel != null)
+			CanvasArea.showBlocks = !CanvasArea.showBlocks;
 	}
 }

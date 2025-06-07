@@ -20,13 +20,19 @@ public class CanvasArea implements MouseListener, MouseMotionListener
 	private BufferStrategy bs;
 	private Graphics g;
 	
-	private int[][] blocks;
-	
 	private int mouseButton;
-	private int mouseX, mouseY;
+	private int mouseXUnit, mouseYUnit;
+	
+	private enum Mode {BLOCK, TILE, CAMERA, ENTITY, OBJECT}
+	public Mode canvasMode;
+	
+	// Block Mode
+	public static int[][] blocks;
+	public static boolean showBlocks;
 	
 	public void initCanvas(JFrame frame)
 	{
+		// UI
 		canvas = new Canvas();
 		canvas.setSize(new Dimension(canvWidth * UNIT, canvHeight * UNIT));
 		
@@ -35,12 +41,58 @@ public class CanvasArea implements MouseListener, MouseMotionListener
 		
 		frame.add(canvas);
 		
+		
+		canvasMode = Mode.BLOCK; // by default on block mode on start up
+		
+		// Blocks
+		showBlocks = true;
+		
 		blocks = new int[canvHeight][canvWidth];
 		for(int j = 0; j < canvHeight; j++) {
 			for(int i = 0; i < canvWidth; i++) {
 				blocks[j][i] = 0;
 			}
 		} // empty map
+	}
+	
+	public void display()
+	{
+		if(LevelEditor.currentLevel == null) {
+			g.drawString("no level currently selected!", UNIT, UNIT);
+			return;
+		}
+		
+		drawBG(g); // checker bg
+		
+		if(showBlocks) drawBlockMap(g);
+		
+		// cursor block selector
+		g.setColor(new Color(20, 20, 20, 50));
+		g.fillRect(mouseXUnit * UNIT, mouseYUnit * UNIT, UNIT, UNIT);
+	}
+	
+	private void drawBlockMap(Graphics g)
+	{
+		for(int j = 0; j < LevelEditor.currentLevel.height; j++) {
+			for(int i = 0; i < LevelEditor.currentLevel.width; i++) {
+				if( LevelEditor.currentLevel.blockMap[j][i] == 1 )
+				{
+					g.setColor(Color.PINK);
+					g.fillRect(i * UNIT, j * UNIT, UNIT, UNIT);
+				}
+			}
+		}
+	}
+	
+	private void drawBG(Graphics g)
+	{
+		for(int j = 0; j < canvHeight; j++) {
+			for(int i = 0; i < canvWidth; i++) {
+				if((i+j) % 2 == 0) g.setColor(Color.LIGHT_GRAY);
+				else g.setColor(Color.WHITE); // checkers pattern bg
+				g.fillRect(i * UNIT, j * UNIT, UNIT, UNIT);
+			}
+		}
 	}
 	
 	public void render()
@@ -61,69 +113,35 @@ public class CanvasArea implements MouseListener, MouseMotionListener
 		bs.show();
 	}
 	
-	public void display()
-	{
-		drawBG(g);
-		drawMap(g);
-		g.setColor(new Color(20, 20, 20, 50));
-		g.fillRect(mouseX * UNIT, mouseY * UNIT, UNIT, UNIT);
-	}
-	
-	private void drawMap(Graphics g)
-	{
-		for(int j = 0; j < canvHeight; j++) {
-			for(int i = 0; i < canvWidth; i++) {
-				if(blocks[j][i] == 1)
-				{
-					g.setColor(Color.PINK);
-					g.fillRect(i * UNIT, j * UNIT, UNIT, UNIT);
-				}
-			}
-		}
-	}
-	
-	private void drawBG(Graphics g)
-	{
-		for(int j = 0; j < canvHeight; j++) {
-			for(int i = 0; i < canvWidth; i++) {
-				if((i+j) % 2 == 0) g.setColor(Color.LIGHT_GRAY);
-				else g.setColor(Color.WHITE); // checkers pattern bg
-				g.fillRect(i * UNIT, j * UNIT, UNIT, UNIT);
-			}
-		}
-	}
-	
 	@Override
 	public void mouseDragged(MouseEvent e)
 	{
 		int x = e.getX() / UNIT;
 		int y = e.getY() / UNIT;
 		
-		if(mouseButton == MouseEvent.BUTTON1) blocks[y][x] = 1;
-		if(mouseButton == MouseEvent.BUTTON3) blocks[y][x] = 0;
+		if(mouseButton == MouseEvent.BUTTON1) LevelEditor.currentLevel.blockMap[y][x] = 1;
+		if(mouseButton == MouseEvent.BUTTON3) LevelEditor.currentLevel.blockMap[y][x] = 0;
 	}
 	
 	@Override
-	public void mouseMoved(MouseEvent e) {
-		mouseX = e.getX() / UNIT;
-		mouseY = e.getY() / UNIT;
+	public void mouseMoved(MouseEvent e)
+	{
+		mouseXUnit = e.getX() / UNIT;
+		mouseYUnit = e.getY() / UNIT;
 	}
-
-	@Override
-	public void mouseClicked(MouseEvent e) {
-	}
-
+	
 	@Override
 	public void mousePressed(MouseEvent e)
 	{
 		// update mouse button (MOUSE DRAGGED JUST DOESNT RETURN THE RIGHT BUTTON 2edwdsuiYWDSAKHJ but fair enuf cuz the docs did say "BUTTON CHANGES ITS STATE"
 		mouseButton =  e.getButton();
 		
-		int x = e.getX() / UNIT;
-		int y = e.getY() / UNIT;
-		
-		if(mouseButton == MouseEvent.BUTTON1) blocks[y][x] = 1;
-		if(mouseButton == MouseEvent.BUTTON3) blocks[y][x] = 0;
+		if(mouseButton == MouseEvent.BUTTON1) LevelEditor.currentLevel.blockMap[mouseYUnit][mouseXUnit] = 1;
+		if(mouseButton == MouseEvent.BUTTON3) LevelEditor.currentLevel.blockMap[mouseYUnit][mouseXUnit] = 0;
+	}
+
+	@Override
+	public void mouseClicked(MouseEvent e) {
 	}
 
 	@Override
