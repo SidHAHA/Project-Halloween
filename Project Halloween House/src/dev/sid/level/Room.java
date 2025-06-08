@@ -34,7 +34,7 @@ public class Room
 		entities.add(GameState.getPlayer());
 		
 		blockmap = new BlockMap();
-		blockmap.loadMap("res/LevelData/BMTest.png");
+		blockmap.loadMap("res/LevelData/text.txt");
 	}
 	
 	public void tick()

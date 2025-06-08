@@ -1,15 +1,12 @@
 package dev.sid.launcher.leveleditor;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.util.ArrayList;
 
 import javax.swing.JOptionPane;
 
 import dev.sid.entities.Entity;
 import dev.sid.objects.Object;
+import dev.sid.utils.TextFile;
 
 public class LevelFile
 {
@@ -29,7 +26,7 @@ public class LevelFile
 	
 	public static void loadFile(String path)
 	{
-		String content = readFile(path);
+		String content = TextFile.readFile(path);
 		String lines[] = content.split("\n");
 		
 		int w = Integer.parseInt(lines[0].split(",")[0]);
@@ -63,50 +60,7 @@ public class LevelFile
 			blockMapString += "\n";
 		}
 		
-		createFile(filePath);
-		writeFile(filePath, blockMapString);
-	}
-	
-	private static void writeFile(String path, String fileContent)
-	{
-		try {
-			FileWriter writer = new FileWriter(path);
-			writer.write(fileContent);
-			writer.close();
-		} catch(Exception e)
-		{
-			e.printStackTrace();
-			System.out.println("error writing...........");
-		}
-	}
-	
-	private static String readFile(String path)
-	{
-		String content = "";
-		
-		try {
-			BufferedReader br = new BufferedReader(new FileReader(path));
-			String line;
-			while((line = br.readLine()) != null)
-				content += line + "\n";
-			br.close();
-		} catch(Exception e)
-		{
-			e.printStackTrace();
-			System.out.println("Error reading........");
-			return "";
-		}
-		return content;
-	}
-	
-	private void createFile(String path)
-	{
-		try {
-			new File(path);
-		} catch(Exception e)
-		{
-			System.out.println("error in making da file????");
-			e.printStackTrace();
-		}
+		TextFile.createFile(filePath);
+		TextFile.writeFile(filePath, blockMapString);
 	}
 }

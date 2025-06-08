@@ -5,29 +5,32 @@ import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 
 import dev.sid.launcher.Game;
+import dev.sid.launcher.leveleditor.LevelEditor;
+import dev.sid.launcher.leveleditor.LevelFile;
 import dev.sid.states.GameState;
 import dev.sid.utils.ImageLoader;
+import dev.sid.utils.TextFile;
 
 public class BlockMap // temporary, but will do sm like this
 { // gotta make ur own level editor
 	
-	private BufferedImage mapData;
+//	private BufferedImage mapData;
 	private int[][] map;
 	
 	private int w, h;
 	
 	public void loadMap(String path)
 	{
-		mapData = ImageLoader.loadImage(path);
-		w = mapData.getWidth(); h = mapData.getHeight();
-		map = new int[h][w];
+		String content = TextFile.readFile(path);
+		String lines[] = content.split("\n");
 		
+		w = Integer.parseInt(lines[0].split(",")[0]);
+		h = Integer.parseInt(lines[0].split(",")[1]);
+		
+		map = new int[h][w];
 		for(int j = 0; j < h; j++) {
 			for(int i = 0; i < w; i++) {
-				int col = mapData.getRGB(i, j);
-				if(col != 0) // col = 0 for transparent
-					map[j][i] = 1;
-				else map[j][i] = 0;
+				map[j][i] = Integer.parseInt(lines[j+1].split("")[i]);
 			}
 		}
 	}
@@ -46,7 +49,6 @@ public class BlockMap // temporary, but will do sm like this
 								(j * Game.UNIT - GameState.getCamera().camY) * Game.SCALE,
 							Game.UNIT * Game.SCALE, Game.UNIT * Game.SCALE);
 				}
-				
 			}
 		}
 	}
@@ -69,5 +71,4 @@ public class BlockMap // temporary, but will do sm like this
 	{
 		return h;
 	}
-	
 }
