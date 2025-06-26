@@ -8,6 +8,7 @@ public class LevelEditor
 	
 	public static MenuBar menuBar;
 	private static CanvasArea canvas;
+	private static CanvasPopupMenus popupMenus;
 	// objects and entities and tiles selector
 	
 	public static LevelFile currentLevel;
@@ -25,6 +26,9 @@ public class LevelEditor
 		
 		canvas = new CanvasArea();
 		canvas.initCanvas(frame);
+		
+		popupMenus = new CanvasPopupMenus();
+		popupMenus.initMenus();
 		
 		frame.pack();
 		frame.setVisible(true);

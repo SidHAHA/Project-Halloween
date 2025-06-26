@@ -3,8 +3,8 @@ package dev.sid.states;
 import java.awt.Color;
 import java.awt.Graphics;
 
+import dev.sid.camera.Camera;
 import dev.sid.entities.Player;
-import dev.sid.gfx.Camera;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
 
@@ -45,7 +45,7 @@ public class GameState extends State
 	
 	public void render(Graphics g)
 	{
-		g.setColor(new Color(255, 150, 255));
+		g.setColor(new Color(10, 10, 10));
 		g.fillRect(0, 0, Game.WIDTH*Game.UNIT*Game.SCALE, Game.HEIGHT*Game.UNIT*Game.SCALE);
 
 		Room.currentRoom.render(g);

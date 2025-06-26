@@ -14,7 +14,6 @@ public abstract class Entity
 	public float xMove, yMove;
 	protected boolean bumpUp, bumpDown, bumpLeft, bumpRight;
 	
-	
 	public abstract void tick();
 	public abstract void render(Graphics g);
 	

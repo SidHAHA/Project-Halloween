@@ -3,6 +3,7 @@ package dev.sid.entities;
 import java.awt.Color;
 import java.awt.Graphics;
 
+import dev.sid.camera.CameraBound;
 import dev.sid.gfx.Animation;
 import dev.sid.gfx.Rect;
 import dev.sid.gfx.Sprite;
@@ -15,8 +16,8 @@ public class Player extends Entity
 	private SpriteSheet ss;
 	private Sprite sprite;
 	
-	private Sprite idletemp;
-	private Animation walktemp; // temp
+	private Sprite spIdle, spJump, spFall;
+	private Animation anWalk, anAtkWalk; // TODO fps shud changes with speed
 	
 	private int dir;
 	
@@ -25,15 +26,20 @@ public class Player extends Entity
 	
 	private float gravity, yvel;
 	private float jumpVel;
-	private boolean isJumping, canReleaseJump;
+	private boolean isJumping;
+	
+	private Rect swingHurtBox;
+	private boolean canAttack;
+	private int atkCoolDownTime, atkCoolDownTimer;
 	
 	private static enum PlayerState
 	{
 		IDLE, 
-		ACCELERATING, SPRINTING, DEACCELERATING, TURNING
+		ACCELERATING, SPRINTING, DEACCELERATING, TURNING,
+		ATTACKING
 	}
 	
-	private PlayerState walkState;
+	private PlayerState walkState, atkState;
 	
 	// debug
 	private boolean showhitbox; // move to gamestate to show for every object & entity
@@ -43,31 +49,48 @@ public class Player extends Entity
 		x = 6 * Game.UNIT;
 		y = (Game.HEIGHT - 6) * Game.UNIT;
 		
-		hitbox = new Rect(23, 38, 19, 26);
-		
+//		hitbox = new Rect(23, 38, 19, 26);
+		hitbox = new Rect(20, 23, 23, 41);
+
 		dir = -1; // leftside by default as drawn in the assets
+		
+		// sprite work
 		ss = new SpriteSheet("res/Images/Sprites/Player/PlayerSS.png");
 		
-		idletemp = ss.get(1, 1, 2, 2);
+		spIdle = ss.get(1, 1, 2, 2);
 		
-		walktemp = new Animation(10);
-		walktemp.addFrame(ss.get(1, 1, 2, 2));
-		walktemp.addFrame(ss.get(3, 1, 2, 2));
+		anWalk = new Animation(10, true);
+		anWalk.addFrame(ss.get(1, 3, 2, 2));
+		anWalk.addFrame(ss.get(3, 3, 2, 2));
+		anWalk.addFrame(ss.get(5, 3, 2, 2));
+		anWalk.addFrame(ss.get(3, 3, 2, 2));
 		
-		walkState = PlayerState.IDLE;
+		anAtkWalk = new Animation(5, false);
+		anAtkWalk.addFrame(ss.get(1, 7, 2, 2));
+		anAtkWalk.addFrame(ss.get(3, 7, 2, 2));
+		anAtkWalk.addFrame(ss.get(5, 7, 2, 2));
+		anAtkWalk.addFrame(ss.get(7, 7, 2, 2));
+		
+		spJump = ss.get(1, 5, 2, 2);
+		spFall = ss.get(3, 5, 2, 2);
+		//
+		
+		walkState = atkState = PlayerState.IDLE;
 		
 		sprintVel = 2.5f;
-//		xAcc = 0.05f; xDeacc = 0.05f;
 		xAcc = sprintVel/10; xDeacc = sprintVel/4;
 		walkingDir = 0;
 		
 		gravity = 0.3f;
 		jumpVel = 9f;
+		
+		atkCoolDownTimer = 0; atkCoolDownTime = 10;
 	}
 	
 	public void tick()
 	{
 		walk();
+		attack();
 		
 		fall();
 		jump();
@@ -78,6 +101,33 @@ public class Player extends Entity
 		move();
 		
 		sprite.updateXDir(dir);
+	}
+	
+	private void attack()
+	{
+		if(atkState != PlayerState.ATTACKING && canAttack == false) // when cant attacking
+		{
+			atkCoolDownTimer++;
+			
+			if(atkCoolDownTimer >= atkCoolDownTime) {
+				canAttack = true;
+				atkCoolDownTimer = 0;
+			}
+		}
+		
+		if(Game.keyInput.attack.clicked && canAttack) // to attack
+		{
+			atkState = PlayerState.ATTACKING;
+			canAttack = false;
+		}
+		
+		if(atkState == PlayerState.ATTACKING) // while attacking
+		{
+			if(anAtkWalk.ended) {
+				atkState = PlayerState.IDLE;
+				anAtkWalk.reset();
+			}
+		}
 	}
 	
 	private void walk()
@@ -145,12 +195,27 @@ public class Player extends Entity
 	
 	private void animate()
 	{
-		if(xMove == 0)
-			sprite = idletemp;
-		else
+		if(yMove != 0) // falling or rising
 		{
-			walktemp.tick();
-			sprite = walktemp.getFrame();
+			if(yMove > 0) // falling
+				sprite = spFall;
+			else if(yMove < 0) // rising
+				sprite = spJump;
+		}
+		else if(xMove == 0) // standing still
+		{
+			sprite = spIdle;
+		}
+		else if(xMove != 0) // moving horizontal
+		{
+			anWalk.tick();
+			sprite = anWalk.getFrame();
+		}
+		
+		if(atkState == PlayerState.ATTACKING) // TODO draw animations for different types of movement swing attack
+		{
+			anAtkWalk.tick();
+			sprite = anAtkWalk.getFrame();
 		}
 	}
 	
@@ -170,7 +235,6 @@ public class Player extends Entity
 			isJumping = false;
 		}
 	}
-	
 	private void fall()
 	{
 		if(bumpUp) yvel = 0;
@@ -192,7 +256,8 @@ public class Player extends Entity
 				|| Room.currentRoom.getBlockMap().blockAt(getRightX(), getBottomY() + 1) );
 	}
 	
-	public void render(Graphics g) {
+	public void render(Graphics g)
+	{
 		sprite.draw(g, x, y);
 		
 		if(Game.keyInput.hitbox.clicked) showhitbox = !showhitbox;
@@ -205,5 +270,15 @@ public class Player extends Entity
 			g.setColor(Color.BLACK);
 			g.fillRect(0, 0, Game.SCALE * 4, Game.SCALE * 4);
 		}
+	}
+	
+	public CameraBound getCurrentBound()
+	{
+		for(CameraBound cb : Room.currentRoom.getCamBoundsList()) {
+			Rect cbRect = new Rect(0, 0, cb.widthUnit * Game.UNIT, cb.heightUnit * Game.UNIT);
+			if(hitbox.intersectsWith(cbRect, (int) x, (int) y, cb.xUnit * Game.UNIT, cb.yUnit * Game.UNIT))
+				return cb;
+		}
+		return null;
 	}
 }

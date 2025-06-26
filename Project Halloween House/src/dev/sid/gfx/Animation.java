@@ -9,10 +9,16 @@ public class Animation
 	private int tpf; // ticks per frame
 	private int ticks, index;
 	
-	public Animation(int tpf)
+	private boolean loopable;
+	public boolean ended;
+	
+	public Animation(int tpf, boolean loopable)
 	{
 		frames = new ArrayList<Sprite>();
-			
+		
+		this.loopable = loopable;
+		ended = false;
+		
 		this.tpf = tpf;
 		ticks = 0;
 		index = 0;
@@ -24,10 +30,20 @@ public class Animation
 		{
 			ticks = 0;
 			index++;
-			if(index >= frames.size())
-				index = 0; // loop back
+			if(index >= frames.size() - 1)
+			{
+				if(loopable) index = 0; // loop back
+				else ended = true;
+			}
 		}
 		ticks++;
+	}
+	
+	public void reset()
+	{
+		index = 0;
+		ended = false;
+		ticks = 0;
 	}
 	
 	public void addFrame(Sprite frame)

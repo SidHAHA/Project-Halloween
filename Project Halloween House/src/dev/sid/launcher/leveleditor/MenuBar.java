@@ -86,6 +86,7 @@ public class MenuBar implements ActionListener
 	
 	public void actionPerformed(ActionEvent e)
 	{
+		// file
 		if(e.getSource() == openLevel)
 		{
 			String fileName = JOptionPane.showInputDialog(LevelEditor.frame, "Level File Name", "Unnamed");
@@ -94,8 +95,6 @@ public class MenuBar implements ActionListener
 			LevelFile.loadFile(path);
 			System.out.println("Loaded");
 		}
-		
-		
 		if(e.getSource() == newLevel)
 		{
 			// TODO: temporary (make a better singular pop up window)
@@ -104,8 +103,6 @@ public class MenuBar implements ActionListener
 			
 			LevelEditor.currentLevel = new LevelFile(width, height);
 		}
-		
-		
 		if(e.getSource() == saveLevel)
 		{
 			if(LevelEditor.currentLevel == null) {
@@ -116,7 +113,13 @@ public class MenuBar implements ActionListener
 			System.out.println("saved :3");
 		}
 		
+		// modes
+		if(e.getSource() == blockMap)
+			CanvasArea.canvasMode = CanvasArea.Mode.BLOCK;
+		if(e.getSource() == cameraMap)
+			CanvasArea.canvasMode = CanvasArea.Mode.CAMERA;
 		
+		// view
 		if(e.getSource() == showBlocks && LevelEditor.currentLevel != null)
 			CanvasArea.showBlocks = !CanvasArea.showBlocks;
 	}

@@ -26,7 +26,7 @@ public class KeyInput implements KeyListener
 	private ArrayList<Key> keys;
 	
 	public Key left, right, up, down;
-	public Key jump;
+	public Key jump, attack;
 	
 	public Key grid, hitbox;
 	
@@ -40,6 +40,7 @@ public class KeyInput implements KeyListener
 		down = new Key(KeyEvent.VK_DOWN);
 		
 		jump = new Key(KeyEvent.VK_Z);
+		attack = new Key(KeyEvent.VK_X);
 		
 		grid = new Key(KeyEvent.VK_G); // make this a combo of alt+G later
 		hitbox = new Key(KeyEvent.VK_H);

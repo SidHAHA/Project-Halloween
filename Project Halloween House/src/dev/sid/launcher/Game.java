@@ -11,7 +11,7 @@ public class Game implements Runnable
 {
 	public static final int UNIT = 32;
 	public static int SCALE = 2;
-	public static int WIDTH = 18, HEIGHT = 9;
+	public static int WIDTH = 15, HEIGHT = 9;
 	
 	private boolean running = false;
 	private Thread thread;
