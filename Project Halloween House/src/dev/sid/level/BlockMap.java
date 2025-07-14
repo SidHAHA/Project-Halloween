@@ -37,7 +37,8 @@ public class BlockMap // PART OF A LEVEL CLASS
 			for(int i = 0; i < w; i++) {
 				if(map[j][i] == 1) // 1 => solid block
 				{
-					g.setColor(new Color(50, 50, 200));
+//					g.setColor(new Color(50, 50, 200));
+					g.setColor(new Color(27, 60, 133));
 					g.fillRect( (i * Game.UNIT - GameState.getCamera().camX) * Game.SCALE,
 								(j * Game.UNIT - GameState.getCamera().camY) * Game.SCALE,
 							Game.UNIT * Game.SCALE, Game.UNIT * Game.SCALE);

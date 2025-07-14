@@ -21,8 +21,8 @@ public class MenuBar implements ActionListener
 	private static JMenuItem openLevel, newLevel, saveLevel;
 	private static JMenuItem resize;
 	private static JMenuItem tilesets;
-	private static JMenuItem blockMap, blocks, cameraMap, entities, objects, bgfg;
-	private static JMenuItem showBlocks; // and stuff like showcambounds, etc
+	private static JMenuItem blockMap, textureMap, cameraMap, entities, objects, bgfg;
+	private static JMenuItem showBlocks, showCamBounds; // and stuff like showcambounds, etc
 	
 	public void initMenuBar(JFrame frame)
 	{
@@ -48,24 +48,25 @@ public class MenuBar implements ActionListener
 		sets = new JMenu("Sets");
 		tilesets = new JMenuItem("Tile Sets");
 		sets.add(tilesets);
+		tilesets.addActionListener(this);
 		// also add for objects and entities, they will open a menu list containing the objects and entities categorized
 		// which will open up the list in the assets based on the category (categorized in game code via tags enum)
 		
 		mode = new JMenu("Mode");
 		blockMap = new JMenuItem("Block Map");
-		blocks = new JMenuItem("Blocks");
+		textureMap = new JMenuItem("Tile Texture Map");
 		cameraMap = new JMenuItem("Camera Bounds Map");
 		entities = new JMenuItem("Entities");
 		objects = new JMenuItem("Objects");
 		bgfg = new JMenuItem("Backgrounds & Foregrounds");
 		mode.add(blockMap);
-		mode.add(blocks);
+		mode.add(textureMap);
 		mode.add(cameraMap);
 		mode.add(entities);
 		mode.add(objects);
 		mode.add(bgfg);
 		blockMap.addActionListener(this);
-		blocks.addActionListener(this);
+		textureMap.addActionListener(this);
 		cameraMap.addActionListener(this);
 		entities.addActionListener(this);
 		objects.addActionListener(this);
@@ -73,9 +74,13 @@ public class MenuBar implements ActionListener
 		
 		view = new JMenu("View");
 		showBlocks = new JMenuItem("Show Blocks - B");
+		showCamBounds = new JMenuItem("Show CamBounds - C");
 		showBlocks.setMnemonic(KeyEvent.VK_B);
+		showCamBounds.setMnemonic(KeyEvent.VK_C);
 		view.add(showBlocks);
+		view.add(showCamBounds);
 		showBlocks.addActionListener(this);
+		showCamBounds.addActionListener(this);
 		
 		menuBar.add(file);
 		menuBar.add(edit);
@@ -118,9 +123,17 @@ public class MenuBar implements ActionListener
 			CanvasArea.canvasMode = CanvasArea.Mode.BLOCK;
 		if(e.getSource() == cameraMap)
 			CanvasArea.canvasMode = CanvasArea.Mode.CAMERA;
+		if(e.getSource() == textureMap)
+			CanvasArea.canvasMode = CanvasArea.Mode.TILE;
+		
+		// sets
+		if(e.getSource() == tilesets)
+			TileSelector.loadTS();
 		
 		// view
 		if(e.getSource() == showBlocks && LevelEditor.currentLevel != null)
 			CanvasArea.showBlocks = !CanvasArea.showBlocks;
+		if(e.getSource() == showCamBounds && LevelEditor.currentLevel != null)
+			CanvasArea.showCamBounds = !CanvasArea.showCamBounds;
 	}
 }

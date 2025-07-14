@@ -22,8 +22,8 @@ public class Camera
 	
 	private void getFocus()
 	{
-		focusX = (int) focus.x;
-		focusY = (int) focus.y;
+		focusX = focus.getX();
+		focusY = focus.getY();
 	}
 	
 	public void move()
@@ -58,13 +58,13 @@ public class Camera
 	{
 		if(lastBound == null) {
 			lastBound = new CameraBound(CameraBound.FREE, 0, 0, 0, 0);
-			System.out.println("this happened 0.O");
+//			System.out.println("this happened 0.O");
 		}
 		
 		if(!lastBound.equals(currentBound())) {
 			changingMode = true;
 			lastBound = currentBound();
-			System.out.println("CHANGED BOUND!!!!!!!1!!!!!!!1!!!!!!!1!!!!!!!1!");
+//			System.out.println("CHANGED BOUND!!!!!!!1!!!!!!!1!!!!!!!1!!!!!!!1!");
 		}
 		if(!changingMode) {
 			camX = targetX;
@@ -88,6 +88,11 @@ public class Camera
 		
 		if(camX == targetX && camY == targetY)
 			changingMode = false;
+		
+		
+		// TEMPORARY
+		camX = targetX;
+		camY = targetY;
 	}
 	
 	private void clamp()

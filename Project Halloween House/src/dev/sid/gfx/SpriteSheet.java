@@ -26,4 +26,9 @@ public class SpriteSheet
 	{
 		return new Sprite(ss.getSubimage((i - 1) * a, (j - 1) * a, w * a, h * a));
 	}
+	
+	public void setUnit(int newUnit)
+	{
+		a = newUnit;
+	}
 }

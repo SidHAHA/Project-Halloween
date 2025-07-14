@@ -10,6 +10,7 @@ import dev.sid.gfx.Sprite;
 import dev.sid.gfx.SpriteSheet;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
+import dev.sid.states.GameState;
 
 public class Player extends Entity
 {
@@ -19,7 +20,7 @@ public class Player extends Entity
 	private Sprite spIdle, spJump, spFall;
 	private Animation anWalk, anAtkWalk; // TODO fps shud changes with speed
 	
-	private int dir;
+	public int dir;
 	
 	private float xvel, xAcc, sprintVel, xDeacc;
 	private int walkingDir; // rest = 0, left = -1, right = 1
@@ -41,17 +42,14 @@ public class Player extends Entity
 	
 	private PlayerState walkState, atkState;
 	
-	// debug
-	private boolean showhitbox; // move to gamestate to show for every object & entity
-	
 	public Player()
 	{
-		x = 6 * Game.UNIT;
-		y = (Game.HEIGHT - 6) * Game.UNIT;
+		super();
 		
-//		hitbox = new Rect(23, 38, 19, 26);
+		health = 5;
 		hitbox = new Rect(20, 23, 23, 41);
-
+		invinceTime = 60;
+		
 		dir = -1; // leftside by default as drawn in the assets
 		
 		// sprite work
@@ -96,11 +94,12 @@ public class Player extends Entity
 		jump();
 		yMove = yvel;
 		
+		tickStandardTimers();
+		
 		animate();
+		sprite.updateXDir(dir);
 		
 		move();
-		
-		sprite.updateXDir(dir);
 	}
 	
 	private void attack()
@@ -123,6 +122,24 @@ public class Player extends Entity
 		
 		if(atkState == PlayerState.ATTACKING) // while attacking
 		{
+			int xo, yo;
+			xo = 0; yo = 36;
+			if(dir == -1) xo = 0;
+			else if(dir == 1) xo = 48;
+			swingHurtBox = new Rect(xo, yo, 16, 28);
+			
+			for(Entity e : Room.currentRoom.entities)
+			{
+				if(e.hitbox.intersectsWith(swingHurtBox, e.getX(), e.getY(), getX(), getY()) && !e.equals(this))
+				{
+					int dmg = 1;
+					float kb = 4 + (float) (Math.random() * 2);
+					
+					e.knock(kb * dir, 0);
+					e.hurt(dmg);
+				}
+			}
+			
 			if(anAtkWalk.ended) {
 				atkState = PlayerState.IDLE;
 				anAtkWalk.reset();
@@ -190,7 +207,7 @@ public class Player extends Entity
 		}
 		
 		xMove = xvel;
-		System.out.println(walkState + ";" + xvel);
+//		System.out.println(walkState + ";" + xvel);
 	}
 	
 	private void animate()
@@ -215,7 +232,7 @@ public class Player extends Entity
 		if(atkState == PlayerState.ATTACKING) // TODO draw animations for different types of movement swing attack
 		{
 			anAtkWalk.tick();
-			sprite = anAtkWalk.getFrame();
+			if(!anAtkWalk.ended) sprite = anAtkWalk.getFrame();
 		}
 	}
 	
@@ -249,27 +266,16 @@ public class Player extends Entity
 		if(yvel > 8) yvel = 5; // capping max vel
 	}
 	
-	private boolean isGrounded()
-	{
-		// if theres a block 1 pixel below, then its grounded
-		return ( Room.currentRoom.getBlockMap().blockAt(getLeftX(), getBottomY() + 1)
-				|| Room.currentRoom.getBlockMap().blockAt(getRightX(), getBottomY() + 1) );
-	}
-	
 	public void render(Graphics g)
 	{
 		sprite.draw(g, x, y);
 		
-		if(Game.keyInput.hitbox.clicked) showhitbox = !showhitbox;
-		if(showhitbox)
-			hitbox.show(g, x, y);
-		
-		
-		// temp
-		if(isGrounded()) {
-			g.setColor(Color.BLACK);
-			g.fillRect(0, 0, Game.SCALE * 4, Game.SCALE * 4);
-		}
+		// debug 
+		if(GameState.showHitbox)
+			if(atkState == PlayerState.ATTACKING) {
+				g.setColor(Color.red);
+				swingHurtBox.show(g, x, y);
+			}
 	}
 	
 	public CameraBound getCurrentBound()

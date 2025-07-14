@@ -11,6 +11,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 import java.awt.image.BufferStrategy;
+import java.awt.image.BufferedImage;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -26,10 +27,10 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 	private Graphics g;
 	
 	// mouse
-	private static int mouseButton;
+	public static int mouseButton;
 	public static int mouseX, mouseY;
-	private static int mouseClickX, mouseClickY; // position where mouse was (right) clicked
-	private static int mouseXUnit, mouseYUnit;
+	public static int mouseClickX, mouseClickY; // position where mouse was (right) clicked
+	public static int mouseXUnit, mouseYUnit;
 	
 	public static enum Mode {BLOCK, TILE, CAMERA, ENTITY, OBJECT}
 	public static Mode canvasMode;
@@ -39,17 +40,16 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 	private static int viewX, viewY;
 	
 	// Block Mode
-	public static int[][] blocks;
 	public static boolean showBlocks;
 	
 	// Camera Mode
-	// ..
+	public static boolean showCamBounds;
 	
 	public void initCanvas(JFrame frame)
 	{
 		// UI
 		canvas = new Canvas();
-		canvas.setSize(new Dimension(canvWidth * UNIT, canvHeight * UNIT));
+		canvas.setSize(new Dimension((canvWidth + TileSelector.tsWidth) * UNIT, canvHeight * UNIT));
 		
 		canvas.addMouseListener(this);
 		canvas.addMouseMotionListener(this);
@@ -62,16 +62,29 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		
 		// Blocks
 		showBlocks = true;
-		
-		blocks = new int[canvHeight][canvWidth];
-		for(int j = 0; j < canvHeight; j++) {
-			for(int i = 0; i < canvWidth; i++) {
-				blocks[j][i] = 0;
-			}
-		} // empty map
+		showCamBounds = true;
 	}
 	
-	public void display()
+	public void render()
+	{
+		bs = canvas.getBufferStrategy();
+		if(bs == null) // it will indeed be null on the first call duh
+		{
+			canvas.createBufferStrategy(2);
+			return;
+		}
+		
+		g = bs.getDrawGraphics();
+		g.clearRect(0, 0, canvWidth * UNIT, canvHeight * UNIT);
+		
+		drawCanvas();
+		TileSelector.drawTS(g);
+		
+		g.dispose();
+		bs.show();
+	}
+	
+	public void drawCanvas()
 	{
 		if(LevelEditor.currentLevel == null) {
 			g.drawString("no level currently selected!", UNIT, UNIT);
@@ -80,35 +93,44 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		
 		drawBG(g); // checker bg
 		
-		drawCamBounds(g);
+		drawTextureMap(g);
 		if(showBlocks) drawBlockMap(g);
+		if(showCamBounds) drawCamBounds(g);
 		
 		// cursor block selector
-		g.setColor(new Color(20, 20, 20, 50));
-		g.fillRect(mouseXUnit * UNIT, mouseYUnit * UNIT, UNIT, UNIT);
+		if(cursorInCanvas()) {
+			g.setColor(new Color(20, 20, 20, 50));
+			g.fillRect(mouseXUnit * UNIT, mouseYUnit * UNIT, UNIT, UNIT);
+		}
 	}
-	
 	private void drawBlockMap(Graphics g)
 	{
 		for(int j = 0; j < LevelEditor.currentLevel.height; j++) {
 			for(int i = 0; i < LevelEditor.currentLevel.width; i++) {
 				if( LevelEditor.currentLevel.blockMap[j][i] == 1 )
 				{
-					g.setColor(Color.PINK);
+					g.setColor(new Color(255, 100, 255, 90));
 					g.fillRect(i * UNIT - viewX, j * UNIT - viewY, UNIT, UNIT);
 				}
 			}
 		}
 	}
+	private void drawTextureMap(Graphics g)
+	{
+		g.drawImage(LevelEditor.currentLevel.tileTexture, -viewX, -viewY, null);
+	}
 	private void drawCamBounds(Graphics g)
 	{
 		for(CameraBound cb : LevelEditor.currentLevel.camBounds)
 		{
-			g.setColor(CameraBound.debugBoundColorCode[cb.type]);
+			Color col = new Color(CameraBound.debugBoundColorCode[cb.type].getRed(),
+								CameraBound.debugBoundColorCode[cb.type].getGreen(),
+								CameraBound.debugBoundColorCode[cb.type].getBlue(),
+								60); // translusent
+			g.setColor(col);
 			g.fillRect(cb.xUnit * UNIT - viewX, cb.yUnit * UNIT - viewY, cb.widthUnit * UNIT, cb.heightUnit * UNIT);
 		}
 	}
-	
 	private void drawBG(Graphics g)
 	{
 		for(int j = 0; j < canvHeight; j++) {
@@ -128,33 +150,41 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		}
 	}
 	
-	public void render()
-	{
-		bs = canvas.getBufferStrategy();
-		if(bs == null) // it will indeed be null on the first call duh
-		{
-			canvas.createBufferStrategy(2);
-			return;
-		}
-		
-		g = bs.getDrawGraphics();
-		g.clearRect(0, 0, canvWidth * UNIT, canvHeight * UNIT);
-		
-		display();
-		
-		g.dispose();
-		bs.show();
-	}
-	
 	private static void editBlock(int mouseX, int mouseY)
 	{
-		if(canvasMode != Mode.BLOCK) return;
+		if(canvasMode != Mode.BLOCK || !cursorInCanvas()) return;
 		
 		int mouseXUnit = (viewX + mouseX) / UNIT;
 		int mouseYUnit = (viewY + mouseY) / UNIT;
 		
 		if(mouseButton == MouseEvent.BUTTON1) LevelEditor.currentLevel.blockMap[mouseYUnit][mouseXUnit] = 1;
 		if(mouseButton == MouseEvent.BUTTON3) LevelEditor.currentLevel.blockMap[mouseYUnit][mouseXUnit] = 0;
+	}
+	
+	private static void editTextureMap(int mouseX, int mouseY)
+	{
+		if(canvasMode != Mode.TILE || !cursorInCanvas()) return;
+		
+		int xUnit = (viewX + mouseX) / UNIT;
+		int yUnit = (viewY + mouseY) / UNIT;
+		
+		if(mouseButton == MouseEvent.BUTTON1) {
+			BufferedImage tile = TileSelector.currentTile;
+			for(int j = 0; j < tile.getHeight(); j++)
+				for(int i = 0; i < tile.getWidth(); i++)
+					LevelEditor.currentLevel.tileTexture.setRGB(xUnit*UNIT+i, yUnit*UNIT+j, tile.getRGB(i, j));
+			LevelEditor.currentLevel.tileMap[yUnit][xUnit][0] = TileSelector.tileXUOnTS; // int
+			LevelEditor.currentLevel.tileMap[yUnit][xUnit][1] = TileSelector.tileYUOnTS; // int
+			LevelEditor.currentLevel.tileMap[yUnit][xUnit][2] = TileSelector.currentTSName; // string
+		}
+		if(mouseButton == MouseEvent.BUTTON3) {
+			for(int j = 0; j < UNIT; j++)
+				for(int i =0; i < UNIT; i++)
+					LevelEditor.currentLevel.tileTexture.setRGB(xUnit*UNIT+i, yUnit*UNIT+j, new Color(0, 0, 0, 0).getRGB());
+			LevelEditor.currentLevel.tileMap[yUnit][xUnit][0] =
+					LevelEditor.currentLevel.tileMap[yUnit][xUnit][1] = 
+					LevelEditor.currentLevel.tileMap[yUnit][xUnit][2] = null;
+		}
 	}
 	
 	public static void addCamBounds()
@@ -179,7 +209,7 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 			Rectangle pointer = new Rectangle(mouseClickX, mouseClickY, 1, 1);
 			
 			if(rect.intersects(pointer)) {
-				// change size, location, type, etc
+				// TODO: change size, location, type, etc
 			}
 		}
 	}
@@ -198,6 +228,11 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		}
 	}
 	
+	public static boolean cursorInCanvas()
+	{
+		return mouseXUnit < canvWidth;
+	}
+	
 	////////////// MOUSE ///////////////
 	@Override
 	public void mouseMoved(MouseEvent e)
@@ -207,11 +242,19 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		// updating here so block selector highliter can update
 		mouseXUnit = e.getX() / UNIT;
 		mouseYUnit = e.getY() / UNIT;
+		
+		if(LevelEditor.currentLevel != null) {
+			String cursorCoord = LevelEditor.currentLevel.fileName + " " + (int) (viewX+mouseX)/UNIT + "," + (int) (viewY+mouseY)/UNIT + " MODE: " + canvasMode;
+			LevelEditor.frame.setTitle(cursorCoord);
+		}
 	}
 	@Override
 	public void mouseDragged(MouseEvent e)
 	{
 		editBlock(e.getX(), e.getY());
+		editTextureMap(e.getX(), e.getY());
+		
+		TileSelector.selectTile(e.getX(), e.getY());
 	}
 	@Override
 	public void mousePressed(MouseEvent e)
@@ -220,6 +263,9 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		mouseButton =  e.getButton();
 		
 		editBlock(e.getX(), e.getY());
+		editTextureMap(e.getX(), e.getY());
+
+		TileSelector.selectTile(e.getX(), e.getY());
 	}
 	@Override
 	public void mouseClicked(MouseEvent e)
@@ -239,14 +285,35 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 	@Override
 	public void keyPressed(KeyEvent e)
 	{
-		if(e.getKeyCode() == KeyEvent.VK_W)
-			viewY -= UNIT;
-		if(e.getKeyCode() == KeyEvent.VK_S)
-			viewY += UNIT;
-		if(e.getKeyCode() == KeyEvent.VK_A)
-			viewX -= UNIT;
-		if(e.getKeyCode() == KeyEvent.VK_D)
-			viewX += UNIT;
+		if(cursorInCanvas())
+		{
+			if(e.getKeyCode() == KeyEvent.VK_W)
+				viewY -= UNIT;
+			if(e.getKeyCode() == KeyEvent.VK_S)
+				viewY += UNIT;
+			if(e.getKeyCode() == KeyEvent.VK_A)
+				viewX -= UNIT;
+			if(e.getKeyCode() == KeyEvent.VK_D)
+				viewX += UNIT;
+			
+			if(e.getKeyCode() == KeyEvent.VK_0) // for when view is lost somewhere, reset view to origin
+				viewX = viewY = 0;
+		}
+		
+		if(TileSelector.cursorOnTS())
+		{
+			if(e.getKeyCode() == KeyEvent.VK_W)
+				TileSelector.viewY -= UNIT;
+			if(e.getKeyCode() == KeyEvent.VK_S)
+				TileSelector.viewY += UNIT;
+			if(e.getKeyCode() == KeyEvent.VK_A)
+				TileSelector.viewX -= UNIT;
+			if(e.getKeyCode() == KeyEvent.VK_D)
+				TileSelector.viewX += UNIT;
+			
+			if(e.getKeyCode() == KeyEvent.VK_0) // for when view is lost somewhere, reset view to origin
+				TileSelector.viewX = TileSelector.viewY = 0;
+		}
 		
 		if(e.getKeyCode() == KeyEvent.VK_B)
 			showBlocks = !showBlocks;

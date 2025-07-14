@@ -8,8 +8,18 @@ import dev.sid.level.Room;
 
 public abstract class Entity
 {
-	public float x, y;
-	protected Rect hitbox;
+	protected float x, y;
+	public Rect hitbox;
+	
+	public int health;
+	public boolean isInvincible;
+	protected int invinceTimer, invinceTime;
+	
+	public boolean dead;
+	
+	protected float xkb, ykb;
+	private boolean knockable, underKb;
+	private int kbTimer, kbTime;
 	
 	public float xMove, yMove;
 	protected boolean bumpUp, bumpDown, bumpLeft, bumpRight;
@@ -17,9 +27,66 @@ public abstract class Entity
 	public abstract void tick();
 	public abstract void render(Graphics g);
 	
+	public Entity()
+	{
+		hitbox = new Rect(0, 0, Game.UNIT, Game.UNIT);
+		
+		health = 1;
+		invinceTimer = 0; invinceTime = 20;
+		dead = false;
+		
+		knockable = true; underKb = false;
+		kbTimer = 0; kbTime = 20;
+	}
+	
+	public void tickStandardTimers()
+	{
+		// invince timer
+		if(isInvincible) invinceTimer++;
+		if(invinceTimer > invinceTime)
+		{
+			isInvincible = false;
+			invinceTimer = 0;
+		}
+	}
+	public void hurt(int dmg)
+	{
+		if(isInvincible) return; // cant get hurt if invincible
+		
+		health -= dmg;
+		if(health <= 0) dead = true;
+		
+		
+		isInvincible = true;
+		invinceTimer++;
+	}
+	
+	public void knock(float xkb, float ykb)
+	{
+		if(underKb || isInvincible) return; // dont listen if already under kb
+		
+		underKb = true;
+		
+		this.xkb = xkb;
+		this.ykb = ykb;
+	}
+	
 	// motion
 	public void move()
 	{
+		if(knockable && underKb)
+		{
+			if(xkb != 0) xMove = xkb;
+			if(ykb != 0) yMove = ykb;
+			
+			kbTimer++;
+			if(kbTimer > kbTime) {
+				kbTimer = 0;
+				underKb = false;
+				xkb = ykb = 0;
+			}
+		}
+		
 		moveX();
 		moveY();
 	}
@@ -83,6 +150,30 @@ public abstract class Entity
 		
 		y += yMove;
 		yMove = 0;
+	}
+	
+	protected boolean isGrounded()
+	{
+		// if theres a block 1 pixel below, then its grounded
+		return ( Room.currentRoom.getBlockMap().blockAt(getLeftX(), getBottomY() + 1)
+				|| Room.currentRoom.getBlockMap().blockAt(getRightX(), getBottomY() + 1) );
+	}
+	
+	public int getX()
+	{
+		return (int) x;
+	}
+	public int getY()
+	{
+		return (int) y;
+	}
+	public void setX(int x)
+	{
+		this.x = x;
+	}
+	public void setY(int y)
+	{
+		this.y = y;
 	}
 	
 	// corner pixels coordinates

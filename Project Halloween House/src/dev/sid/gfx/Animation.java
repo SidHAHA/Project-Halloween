@@ -30,7 +30,7 @@ public class Animation
 		{
 			ticks = 0;
 			index++;
-			if(index >= frames.size() - 1)
+			if(index >= frames.size())
 			{
 				if(loopable) index = 0; // loop back
 				else ended = true;

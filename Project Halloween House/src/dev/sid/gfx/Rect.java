@@ -1,6 +1,5 @@
 package dev.sid.gfx;
 
-import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 
@@ -21,7 +20,6 @@ public class Rect
 	
 	public void show(Graphics g, float x, float y)
 	{
-		g.setColor(Color.BLUE);
 		g.drawRect( (int) (x + xOffset - GameState.getCamera().camX) * Game.SCALE,
 					(int) (y + yOffset - GameState.getCamera().camY) * Game.SCALE,
 					(width) * Game.SCALE, (height) * Game.SCALE);

@@ -36,6 +36,13 @@ public class Sprite
 						   ( width * xflip ) * Game.SCALE,
 						   ( height ) * Game.SCALE, null);
 	}
+	public void drawOnScreen(Graphics g, float x, float y)
+	{
+		g.drawImage(image, ( (int) x + xFlipOffset() ) * Game.SCALE,
+						   ( (int) y ) * Game.SCALE,
+						   ( width * xflip ) * Game.SCALE,
+						   ( height ) * Game.SCALE, null);
+	}
 	
 	public void updateXDir(int dir)
 	{
@@ -50,12 +57,21 @@ public class Sprite
 		// rightfully flipped!
 	}
 	
-	
 	// offsets for flipping to fix the shifting due to negative widths
 	private int xFlipOffset()
 	{
 		if(xflip == -1)
 			return width;
 		else return 0;
+	}
+	
+	public void setDefaultXDir(int dir)
+	{
+		defaultXDir = dir;
+		xdir = dir;
+	}
+	public BufferedImage getBufferedImage()
+	{
+		return image;
 	}
 }
