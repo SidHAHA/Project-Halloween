@@ -168,7 +168,7 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		int xUnit = (viewX + mouseX) / UNIT;
 		int yUnit = (viewY + mouseY) / UNIT;
 		
-		if(mouseButton == MouseEvent.BUTTON1) {
+		if(mouseButton == MouseEvent.BUTTON1) { 
 			BufferedImage tile = TileSelector.currentTile;
 			for(int j = 0; j < tile.getHeight(); j++)
 				for(int i = 0; i < tile.getWidth(); i++)
