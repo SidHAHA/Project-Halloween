@@ -24,6 +24,8 @@ public abstract class Entity
 	public float xMove, yMove;
 	protected boolean bumpUp, bumpDown, bumpLeft, bumpRight;
 	
+	protected float gravity, yvel, maxFallSpeed;
+	
 	public abstract void tick();
 	public abstract void render(Graphics g);
 	
@@ -37,6 +39,8 @@ public abstract class Entity
 		
 		knockable = true; underKb = false;
 		kbTimer = 0; kbTime = 20;
+		
+		yvel = 0; gravity = 0.3f; maxFallSpeed = 8f;
 	}
 	
 	public void tickStandardTimers()
@@ -69,6 +73,21 @@ public abstract class Entity
 		
 		this.xkb = xkb;
 		this.ykb = ykb;
+	}
+	
+	protected void fall()
+	{
+		if(bumpUp) yvel = 0;
+		
+		if(isGrounded())
+		{
+			yvel = 0;
+			return;
+		}
+		
+		yvel += gravity;
+		if(yvel > maxFallSpeed)
+			yvel = maxFallSpeed; // capping max vel
 	}
 	
 	// motion
@@ -177,19 +196,19 @@ public abstract class Entity
 	}
 	
 	// corner pixels coordinates
-	protected int getLeftX()
+	public int getLeftX()
 	{
 		return (int) (x + hitbox.xOffset);
 	}
-	protected int getRightX()
+	public int getRightX()
 	{
 		return (int) (x + hitbox.xOffset + hitbox.width - 1);
 	}
-	protected int getTopY()
+	public int getTopY()
 	{
 		return (int) (y + hitbox.yOffset);
 	}
-	protected int getBottomY()
+	public int getBottomY()
 	{
 		return (int) (y + hitbox.yOffset + hitbox.height - 1);
 	}

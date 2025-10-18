@@ -24,8 +24,6 @@ public class Shoe extends Entity
 	private int timer;
 	private boolean resting, crawling;
 	
-	private float yvel;
-	
 	public Shoe(int type)
 	{
 		super();
@@ -76,8 +74,9 @@ public class Shoe extends Entity
 	
 	private void behave()
 	{
+		fall();
+		
 		if(type == 0) {
-			fall();
 			if(!resting && playerInRange()) {
 				crawling = true;
 				crawlToPlayer();
@@ -100,11 +99,10 @@ public class Shoe extends Entity
 		}
 		
 		if(type == 1) {
-			fall();
 			if(playerInRange())
 				hopToPlayer();
-			yMove = yvel;
 		}
+		yMove = yvel;
 		
 		hurtPlayer();
 	}
@@ -140,20 +138,6 @@ public class Shoe extends Entity
 			crawling = false;
 			resting = true;
 		}
-	}
-	
-	private void fall()
-	{
-		if(isGrounded()) {
-			yvel = 0;
-			return;
-		}
-		
-		float gravity = 0.3f,
-				maxFallSpeed = 8f;
-		
-		yvel += gravity;
-		if(yvel > maxFallSpeed) yvel = maxFallSpeed;
 	}
 	
 	private void hopToPlayer()

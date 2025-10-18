@@ -32,18 +32,21 @@ public class Room
 	private BlockMap blockmap;
 	private BufferedImage textureMap;
 	
-	public ArrayList<Entity> entities, entityAddQueue;
+	public ArrayList<Entity> entities, entityAddQueue, entityRemoveQueue;
 	public ArrayList<Object> objects;
 	
 	private ArrayList<CameraBound> camBounds;
+	public ArrayList<RoomLink> roomLinks;
 	
 	public Room(String lvlName)
 	{
 		entities = new ArrayList<Entity>();
 		entityAddQueue = new ArrayList<Entity>();
+		entityRemoveQueue = new ArrayList<Entity>();
 		
 		objects = new ArrayList<Object>();
 		camBounds = new ArrayList<CameraBound>();
+		roomLinks = new ArrayList<RoomLink>();
 		
 		// temp
 		blockmap = new BlockMap();
@@ -56,7 +59,6 @@ public class Room
 	{
 		String content = TextFile.readFile(path);
 		String lines[] = content.split("\n");
-		System.out.println(lines[1]);
 		int n = Integer.parseInt(lines[1].split(",")[2]);
 		for(int i = 0; i < n; i++) {
 			String[] camBoundData = lines[2+blockmap.getHeight()+i].split(",");
@@ -82,9 +84,15 @@ public class Room
 		for(Object o : objects)
 			o.tick();
 		
-		for(int i = entities.size() - 1; i > 0; i--)
-			if(entities.get(i).dead) entities.remove(i);
-		// removing dead entities in reverse order to avoid null error
+		for(RoomLink rl : roomLinks)
+			if(rl.playerCanWarp()) rl.warpPlayerToLink();
+		
+		for(int i = entities.size() - 1; i >= 0; i--)
+			if( entities.get(i).dead || entityRemoveQueue.contains(entities.get(i)) ) {
+				entities.remove(i);
+			}
+		entityRemoveQueue.clear();
+		// removing entities in reverse order to avoid null error
 	}
 	
 	public void render(Graphics g)
@@ -125,6 +133,17 @@ public class Room
 		entityAddQueue.add(e);
 		e.setX(xu * Game.UNIT);
 		e.setY(yu * Game.UNIT);
+	}
+	public void removeEntity(Entity e)
+	{
+		entityRemoveQueue.add(e); // u2whuywgkushkhedjslkjslisjk BATH NIGGER
+	}
+	
+	public void addObject(Object o, int xu, int yu)
+	{
+		objects.add(o);
+		o.x = xu * Game.UNIT;
+		o.y = yu * Game.UNIT;
 	}
 	
 	public BlockMap getBlockMap()

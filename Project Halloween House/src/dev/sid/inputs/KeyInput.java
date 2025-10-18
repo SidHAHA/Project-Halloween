@@ -29,21 +29,23 @@ public class KeyInput implements KeyListener
 	public Key jump, attack;
 	
 	public Key grid, hitbox;
+	public Key tempQ;
 	
 	public KeyInput()
 	{
 		keys = new ArrayList<Key>();
 		
-		left = new Key(KeyEvent.VK_LEFT);
-		right = new Key(KeyEvent.VK_RIGHT);
-		up = new Key(KeyEvent.VK_UP);
-		down = new Key(KeyEvent.VK_DOWN);
+		left = new Key(KeyEvent.VK_A);
+		right = new Key(KeyEvent.VK_D);
+		up = new Key(KeyEvent.VK_W);
+		down = new Key(KeyEvent.VK_S);
 		
-		jump = new Key(KeyEvent.VK_Z);
-		attack = new Key(KeyEvent.VK_X);
+		jump = new Key(KeyEvent.VK_SPACE);
+		attack = new Key(KeyEvent.VK_SHIFT);
 		
 		grid = new Key(KeyEvent.VK_G); // make this a combo of alt+G later
 		hitbox = new Key(KeyEvent.VK_H);
+		tempQ = new Key(KeyEvent.VK_Q);
 	}
 	
 	public void tick()

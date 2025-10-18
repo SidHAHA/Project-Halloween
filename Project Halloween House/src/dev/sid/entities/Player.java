@@ -25,7 +25,6 @@ public class Player extends Entity
 	private float xvel, xAcc, sprintVel, xDeacc;
 	private int walkingDir; // rest = 0, left = -1, right = 1
 	
-	private float gravity, yvel;
 	private float jumpVel;
 	private boolean isJumping;
 	
@@ -101,6 +100,15 @@ public class Player extends Entity
 		
 		move();
 	}
+	
+	
+	/*  PSEUDOCODE IDEA FOR NEW WAY OF HANDLING TICK()
+	 *  INPUT()
+	 *	STATE LOGIC (like state combos and overriding)
+	 *  PHYSICS (move(), fall() for gravity, etc)
+	 *  TIMERS (iframes or state timers)
+	 *  ANIMATE()
+	 */ 
 	
 	private void attack()
 	{
@@ -251,19 +259,6 @@ public class Player extends Entity
 			yvel = -0.5f;
 			isJumping = false;
 		}
-	}
-	private void fall()
-	{
-		if(bumpUp) yvel = 0;
-		
-		if(isGrounded())
-		{
-			yvel = 0;
-			return;
-		}
-		
-		yvel += gravity;
-		if(yvel > 8) yvel = 5; // capping max vel
 	}
 	
 	public void render(Graphics g)

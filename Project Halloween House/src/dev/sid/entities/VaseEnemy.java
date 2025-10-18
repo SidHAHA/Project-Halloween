@@ -14,8 +14,6 @@ public class VaseEnemy extends Entity
 	private SpriteSheet ss;
 	private Sprite sprite;
 	
-	private float yvel;
-	
 	private int shootTime, shootTimer;
 	
 	public VaseEnemy()
@@ -29,8 +27,6 @@ public class VaseEnemy extends Entity
 		ss.setUnit(16);
 		sprite = ss.get(1, 1, 3, 4);
 		sprite.setDefaultXDir(1);
-		
-		yvel = 0;
 		
 		shootTimer = 0; shootTime = 60;
 	}
@@ -56,20 +52,6 @@ public class VaseEnemy extends Entity
 		
 		move();
 		tickStandardTimers();
-	}
-	
-	private void fall()
-	{
-		if(isGrounded()) {
-			yvel = 0;
-			return;
-		}
-		
-		float gravity = 0.3f,
-				maxFallSpeed = 8f;
-		
-		yvel += gravity;
-		if(yvel > maxFallSpeed) yvel = maxFallSpeed;
 	}
 	
 	private void getInRange()

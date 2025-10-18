@@ -10,11 +10,7 @@ public abstract class Object
 {
 	public float x, y;
 	
-	private Rect triggerBox;
-	public void onTrigger() {} // occurs when triggerbox is hit by player
-	
 	private Rect optionBox; // area in which if player is, options pop up on top of object
-	
 	protected boolean canOption()
 	{
 		Player p = GameState.getPlayer();

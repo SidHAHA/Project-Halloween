@@ -4,21 +4,25 @@ import java.awt.Color;
 import java.awt.Graphics;
 
 import dev.sid.camera.Camera;
-import dev.sid.entities.Player;
-import dev.sid.entities.Shoe;
-import dev.sid.entities.VaseEnemy;
+import dev.sid.entities.*;
 import dev.sid.gfx.Sprite;
 import dev.sid.gfx.SpriteSheet;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
+import dev.sid.level.RoomLink;
 import dev.sid.objects.NPC;
+import dev.sid.objects.PeepingPainting;
 
 public class GameState extends State
 {
 	// debug options
 	public static boolean gridEnabled, showHitbox;
 	
-	private Room temp, tstest;
+	// ROOMS
+	private Room tstest; // debug rooms
+	private Room lab01;
+	
+	private Room entr01, entr02;// entrance zone
 	
 	// temporary
 	private static Player player;
@@ -38,30 +42,44 @@ public class GameState extends State
 		gridEnabled = showHitbox= false;
 		
 		player = new Player();
-		
-//		temp = new Room("camTest");
-//		temp.addEntity(GameState.getPlayer(), 12, 24);
-//		temp.addEntity(new Shoe(0), 5, 28);
-//		temp.addEntity(new Shoe(0), 19, 19);
-//		temp.addEntity(new Shoe(1), 21, 19);
-//		temp.addEntity(new Shoe(1), 17, 26);
-//		temp.addEntity(new VaseEnemy(), 27, 25);
-		
-//		temp = new Room("test2");
-//		temp.addEntity(GameState.getPlayer(), 4, 7);
-//		temp.addEntity(new Shoe(0), 23, 10);
-//		temp.addEntity(new Shoe(1), 41, 7);
-//		temp.addEntity(new VaseEnemy(), 35, 3);
+		camera = new Camera();
+		camera.focusOn(player);
 		
 		tstest = new Room("tstest");
 		tstest.objects.add(new NPC());
-		tstest.addEntity(GameState.getPlayer(), 2, 5);
 		
-		Room.setRoom(tstest);
+		lab01 = new Room("lab01");
+		lab01.addEntity(GameState.getPlayer(), 5, 13);
+		lab01.addEntity(new WhippingVase(), 17, 4);
 		
-		camera = new Camera();
-		camera.focusOn(player);
+		entr01 = new Room("entrance01");
+		r1 = new RoomLink(entr01, RoomLink.R, 3, 3);
+		entr01.addEntity(GameState.getPlayer(), 4, 4);
+		entr01.addEntity(new WhippingVase(), 100, 4);
+		entr01.addEntity(new WhippingVase(), 10, 4);
+		entr01.addEntity(new FallingPlate(), 20, 2);
+		entr01.addEntity(new FallingPlate(), 22, 2);
+		entr01.addEntity(new FallingPlate(), 24, 2);
+		for(int i = 0; i < 25; i++)
+			entr01.addEntity(new FallingPlate(), 26+i, 2);
+		entr01.addObject(new PeepingPainting(0), 38, 5);
+		entr01.addObject(new PeepingPainting(1), 54, 5);
+		entr01.addObject(new PeepingPainting(2), 68, 4);
+		
+		
+		entr02 = new Room("entrance02");
+		r2 = new RoomLink(entr02, RoomLink.L, 13, 3);
+		entr02.addEntity(new Shoe(0), 16, 8);
+		entr02.addEntity(new Shoe(1), 20, 8);
+		for(int i = 0; i < 13; i++)
+			entr02.addEntity(new FallingPlate(), 2+i, 4);
+		
+		r1.linkWith(r2);
+		
+		Room.setRoom(entr01);
 	}
+	
+	RoomLink r1, r2;
 	
 	public void tick()
 	{
@@ -71,6 +89,17 @@ public class GameState extends State
 		
 		if(Game.keyInput.grid.clicked) gridEnabled = !gridEnabled;
 		if(Game.keyInput.hitbox.clicked) showHitbox = !showHitbox;
+		
+		if(Game.keyInput.tempQ.clicked) { // summon random enemy
+			int i = (int) (Math.random() * 3);
+			
+			Entity e = null;
+			if(i == 0) e = new Shoe(0);
+			if(i == 1) e = new Shoe(1);
+			if(i == 2) e = new WhippingVase();
+			Room.currentRoom.addEntity(e, (int) (player.getX()/Game.UNIT) + 3,
+					(int) (player.getY()/Game.UNIT) - 2);
+		}
 	}
 	
 	public void render(Graphics g)

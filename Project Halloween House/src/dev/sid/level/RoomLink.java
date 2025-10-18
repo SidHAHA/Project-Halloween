@@ -1,0 +1,81 @@
+package dev.sid.level;
+
+import dev.sid.entities.Player;
+import dev.sid.launcher.Game;
+import dev.sid.states.GameState;
+
+public class RoomLink
+{
+	public static final int L = 0, R = 1, U = 2, D = 3;
+	
+	public int side;
+	public int x0, length;
+	public Room room;
+	
+	public RoomLink linkedRoom;
+	
+	public RoomLink(Room room, int side, int x0, int len)
+	{
+		this.room = room;
+		this.side = side;
+		this.x0 = x0;
+		length = len;
+		
+		room.roomLinks.add(this);
+	}
+	
+	public boolean playerCanWarp()
+	{
+		Player p = GameState.getPlayer();
+		
+		if(side == L)
+			return p.getLeftX() < 0 && p.getTopY() > x0*Game.UNIT && p.getBottomY() < (x0+length)*Game.UNIT;
+		else if(side == R)
+			return p.getRightX() > room.getWidth()*Game.UNIT && p.getTopY() > x0*Game.UNIT && p.getBottomY() < (x0+length)*Game.UNIT;
+		else if(side == U)
+			return p.getBottomY() < 0 && p.getLeftX() > x0*Game.UNIT && p.getRightX() < (x0+length)*Game.UNIT;
+		else if(side == D)
+			return p.getTopY() > room.getHeight()*Game.UNIT && p.getLeftX() > x0*Game.UNIT && p.getRightX() < (x0+length)*Game.UNIT;
+		
+		else return false;
+	}
+	
+	public void warpPlayerToLink()
+	{
+		if(linkedRoom == null) {
+			System.out.println("linked room missing");
+			return;
+		}
+		
+		Player p = GameState.getPlayer();
+		
+		room.removeEntity(p);
+		
+		int wx = 0, wy = 0;
+		
+		if(linkedRoom.side == L) {
+			p.dir = 1; // face right
+			wy = linkedRoom.x0;
+		}
+		if(linkedRoom.side == R) {
+			p.dir = -1; // face left
+			wx = linkedRoom.room.getWidth() - 2;
+			wy = linkedRoom.x0;
+		}
+		if(linkedRoom.side == U)
+			wx = linkedRoom.x0;
+		if(linkedRoom.side == D) {
+			wx = linkedRoom.x0;
+			wy = linkedRoom.room.getHeight() - 1 - 2;
+		}
+		
+		Room.setRoom(linkedRoom.room);
+		linkedRoom.room.addEntity(p, wx, wy);
+	}
+	
+	public void linkWith(RoomLink rl)
+	{
+		this.linkedRoom = rl;
+		rl.linkedRoom = this;
+	}
+}
