@@ -9,6 +9,7 @@ import dev.sid.camera.CameraBound;
 import dev.sid.entities.Entity;
 import dev.sid.launcher.Game;
 import dev.sid.objects.Object;
+import dev.sid.particles.Particle;
 import dev.sid.states.GameState;
 import dev.sid.utils.ImageLoader;
 import dev.sid.utils.TextFile;
@@ -29,6 +30,8 @@ public class Room
 {
 	public static Room currentRoom;
 	
+	public String lvlName;
+	
 	private BlockMap blockmap;
 	private BufferedImage textureMap;
 	
@@ -40,6 +43,8 @@ public class Room
 	
 	public Room(String lvlName)
 	{
+		this.lvlName = lvlName;
+		
 		entities = new ArrayList<Entity>();
 		entityAddQueue = new ArrayList<Entity>();
 		entityRemoveQueue = new ArrayList<Entity>();
@@ -78,12 +83,16 @@ public class Room
 			entities.add(ea);
 		entityAddQueue.clear();
 		
+		// 
 		for(Entity e : entities)
 			e.tick();
 		
 		for(Object o : objects)
 			o.tick();
 		
+		Particle.tickParticles();
+		
+		//
 		for(RoomLink rl : roomLinks)
 			if(rl.playerCanWarp()) rl.warpPlayerToLink();
 		
@@ -101,6 +110,7 @@ public class Room
 //			cb.show(g);
 		
 		blockmap.renderMap(g);
+		
 		BufferedImage screenTexture = textureMap.getSubimage(GameState.getCamera().camX, GameState.getCamera().camY,
 				Game.WIDTH * Game.UNIT, Game.HEIGHT * Game.UNIT);
 		g.drawImage(screenTexture, 0, 0,
@@ -119,24 +129,41 @@ public class Room
 				e.hitbox.show(g, e.getX(), e.getY());
 			}
 		}
+		
+		Particle.renderParticles(g);
 	}
 	
 	public static void setRoom(Room newRoom) // for when warping
 	{
 		currentRoom = newRoom;
 		
-		// ..and maybe more
+		Particle.particles.clear();
+		// TODO: reset all onEnter room entity datas
 	}
 	
-	public void addEntity(Entity e, int xu, int yu)
+	public void addEntity(Entity e)
+	{
+		entityAddQueue.add(e);
+	}
+	public void addEntityAt(Entity e, int x, int y) // for exact x y coord instead of units
+	{
+		entityAddQueue.add(e);
+		e.setX(x);
+		e.setY(y);
+		e.spawnX = e.getX();
+		e.spawnY = e.getY();
+	}
+	public void addEntityAtUnit(Entity e, int xu, int yu)
 	{
 		entityAddQueue.add(e);
 		e.setX(xu * Game.UNIT);
 		e.setY(yu * Game.UNIT);
+		e.spawnX = e.getX();
+		e.spawnY = e.getY();
 	}
 	public void removeEntity(Entity e)
 	{
-		entityRemoveQueue.add(e); // u2whuywgkushkhedjslkjslisjk BATH NIGGER
+		entityRemoveQueue.add(e);
 	}
 	
 	public void addObject(Object o, int xu, int yu)

@@ -36,7 +36,8 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 	public static Mode canvasMode;
 	
 	// canvas view
-	public static final int canvWidth = 15, canvHeight = 9;
+//	public static final int canvWidth = 15, canvHeight = 9;
+	public static final int canvWidth = 18, canvHeight = 10;
 	private static int viewX, viewY;
 	
 	// Block Mode

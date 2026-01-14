@@ -26,6 +26,8 @@ public class RoomLink
 	
 	public boolean playerCanWarp()
 	{
+		if(Room.currentRoom != this.room) return false;
+		
 		Player p = GameState.getPlayer();
 		
 		if(side == L)
@@ -33,7 +35,7 @@ public class RoomLink
 		else if(side == R)
 			return p.getRightX() > room.getWidth()*Game.UNIT && p.getTopY() > x0*Game.UNIT && p.getBottomY() < (x0+length)*Game.UNIT;
 		else if(side == U)
-			return p.getBottomY() < 0 && p.getLeftX() > x0*Game.UNIT && p.getRightX() < (x0+length)*Game.UNIT;
+			return p.getBottomY() < 0 && p.getLeftX() >= x0*Game.UNIT && p.getRightX() <= (x0+length)*Game.UNIT;
 		else if(side == D)
 			return p.getTopY() > room.getHeight()*Game.UNIT && p.getLeftX() > x0*Game.UNIT && p.getRightX() < (x0+length)*Game.UNIT;
 		
@@ -43,7 +45,7 @@ public class RoomLink
 	public void warpPlayerToLink()
 	{
 		if(linkedRoom == null) {
-			System.out.println("linked room missing");
+			System.out.println(this.room.lvlName + ":" + this.side + " linked room missing");
 			return;
 		}
 		
@@ -53,24 +55,29 @@ public class RoomLink
 		
 		int wx = 0, wy = 0;
 		
-		if(linkedRoom.side == L) {
-			p.dir = 1; // face right
-			wy = linkedRoom.x0;
+		if(linkedRoom.side == L)
+		{
+			p.dir = +1; // face right
+			wy = linkedRoom.x0 * Game.UNIT;
 		}
-		if(linkedRoom.side == R) {
+		if(linkedRoom.side == R)
+		{
 			p.dir = -1; // face left
-			wx = linkedRoom.room.getWidth() - 2;
-			wy = linkedRoom.x0;
+			wx = (linkedRoom.room.getWidth() - 2) * Game.UNIT;
+			wy = linkedRoom.x0 * Game.UNIT;
 		}
 		if(linkedRoom.side == U)
-			wx = linkedRoom.x0;
-		if(linkedRoom.side == D) {
-			wx = linkedRoom.x0;
-			wy = linkedRoom.room.getHeight() - 1 - 2;
+		{
+			wx = linkedRoom.x0 * Game.UNIT + (p.getX() - x0 * Game.UNIT);
+		}
+		if(linkedRoom.side == D)
+		{
+			wx = linkedRoom.x0 * Game.UNIT + (p.getX() - x0 * Game.UNIT);
+			wy = (linkedRoom.room.getHeight() - 1 - 2) * Game.UNIT;
 		}
 		
 		Room.setRoom(linkedRoom.room);
-		linkedRoom.room.addEntity(p, wx, wy);
+		linkedRoom.room.addEntityAt(p, wx, wy);
 	}
 	
 	public void linkWith(RoomLink rl)

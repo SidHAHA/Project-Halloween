@@ -16,7 +16,7 @@ public class SpillingCup extends Entity
 		yMove = yvel;
 		
 		move();
-		tickStandardTimers();
+		tickInvinceTimer();
 	}
 	
 	@Override

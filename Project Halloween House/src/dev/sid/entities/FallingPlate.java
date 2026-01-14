@@ -47,14 +47,14 @@ public class FallingPlate extends Entity
 			sprite = sprFall;
 			gravity = 0.3f;
 			
-			if(bumpDown) dead = true;
+			if(bumpDown) die();
 			// TODO: play crashing particles after death too!!!!!!!
 		}
 		
 		fall();
 		yMove = yvel;
 		
-		tickStandardTimers();
+		tickInvinceTimer();
 		move();
 	}
 

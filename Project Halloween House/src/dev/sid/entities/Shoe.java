@@ -49,7 +49,7 @@ public class Shoe extends Entity
 	{
 		behave();
 		
-		tickStandardTimers();
+		tickInvinceTimer();
 		
 		animate();
 		sprite.updateXDir(dir);

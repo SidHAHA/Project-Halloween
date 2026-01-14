@@ -26,10 +26,11 @@ public class KeyInput implements KeyListener
 	private ArrayList<Key> keys;
 	
 	public Key left, right, up, down;
-	public Key jump, attack;
+	public Key jump, attack, dash, spell;
 	
 	public Key grid, hitbox;
-	public Key tempQ;
+	public Key camFreeze;
+	public Key tempDebug;
 	
 	public KeyInput()
 	{
@@ -42,10 +43,14 @@ public class KeyInput implements KeyListener
 		
 		jump = new Key(KeyEvent.VK_SPACE);
 		attack = new Key(KeyEvent.VK_SHIFT);
+		dash = new Key(KeyEvent.VK_Q);
+		spell  = new Key(KeyEvent.VK_E);
 		
+		// debug keys
 		grid = new Key(KeyEvent.VK_G); // make this a combo of alt+G later
 		hitbox = new Key(KeyEvent.VK_H);
-		tempQ = new Key(KeyEvent.VK_Q);
+		camFreeze = new Key(KeyEvent.VK_O);
+		tempDebug = new Key(KeyEvent.VK_V);
 	}
 	
 	public void tick()

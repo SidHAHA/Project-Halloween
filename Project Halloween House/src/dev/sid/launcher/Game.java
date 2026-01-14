@@ -4,35 +4,45 @@ import java.awt.Graphics;
 import java.awt.image.BufferStrategy;
 
 import dev.sid.inputs.KeyInput;
+import dev.sid.inputs.MouseInput;
 import dev.sid.states.GameState;
 import dev.sid.states.State;
 
 public class Game implements Runnable
 {
 	public static final int UNIT = 32;
-	public static int SCALE = 2;
-	public static int WIDTH = 15, HEIGHT = 9;
+	public static int SCALE = 1;
+	public static int WIDTH = 18, HEIGHT = 10;
 	
 	private boolean running = false;
 	private Thread thread;
 	
-	private Window window;
+	public static String title;
+	private static Window window;
+	
 	private BufferStrategy bs;
 	private static Graphics g;
 	
 	public static KeyInput keyInput;
+	public static MouseInput mouseInput;
 	
 	private State gameState;
 	
 	// initializing game
 	public void init()
 	{
-		window = new Window("///", WIDTH * UNIT * SCALE, HEIGHT * UNIT * SCALE);
+		title = "Playing With Camera";
+		
+		window = new Window(title, WIDTH * UNIT * SCALE, HEIGHT * UNIT * SCALE);
 		window.create();
 		
 		keyInput = new KeyInput();
 		window.getFrame().addKeyListener(keyInput);
 		window.getCanvas().addKeyListener(keyInput);
+		
+		mouseInput = new MouseInput();
+		window.getFrame().addMouseMotionListener(mouseInput);
+		window.getCanvas().addMouseMotionListener(mouseInput);
 		
 		gameState = new GameState();
 	}
@@ -116,7 +126,11 @@ public class Game implements Runnable
 		}
 	}
 	
-	
+	//////////////////////// Utils ///////////////////////////////////
+	public static void setWindowTitle(String title)
+	{
+		window.getFrame().setTitle(title);
+	}
 	
 	///////////// game main call /////////////////////
 	public static void main(String arg[])

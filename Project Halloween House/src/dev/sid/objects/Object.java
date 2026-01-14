@@ -10,6 +10,8 @@ public abstract class Object
 {
 	public float x, y;
 	
+	public boolean isSolid = false; // TODO: add collision for player w solid objects
+	
 	private Rect optionBox; // area in which if player is, options pop up on top of object
 	protected boolean canOption()
 	{

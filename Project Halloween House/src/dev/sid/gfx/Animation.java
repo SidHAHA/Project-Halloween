@@ -26,14 +26,20 @@ public class Animation
 	
 	public void tick()
 	{
-		if(ticks >= tpf)
+		if(ticks >= tpf && !ended)
 		{
 			ticks = 0;
 			index++;
+			
 			if(index >= frames.size())
 			{
 				if(loopable) index = 0; // loop back
-				else ended = true;
+				
+				else
+				{
+					ended = true;
+					index--;
+				}
 			}
 		}
 		ticks++;
@@ -54,5 +60,10 @@ public class Animation
 	public Sprite getFrame() // to draw the frame
 	{
 		return frames.get(index);
+	}
+	
+	public int getIndex()
+	{
+		return index;
 	}
 }

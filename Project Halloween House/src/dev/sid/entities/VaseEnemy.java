@@ -41,7 +41,7 @@ public class VaseEnemy extends Entity
 		
 		if(canShoot() && shootTimer == 0) {
 			Player p = GameState.getPlayer();
-			Room.currentRoom.addEntity(new ThornBullet((int) Math.signum(p.getX() - getX())),
+			Room.currentRoom.addEntityAtUnit(new ThornBullet((int) Math.signum(p.getX() - getX())),
 					getX() / Game.UNIT + 1, getY() / Game.UNIT + 1);
 			shootTimer++;
 		} else if(shootTimer > 0)
@@ -51,7 +51,7 @@ public class VaseEnemy extends Entity
 		}
 		
 		move();
-		tickStandardTimers();
+		tickInvinceTimer();
 	}
 	
 	private void getInRange()

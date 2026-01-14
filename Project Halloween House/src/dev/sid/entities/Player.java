@@ -4,12 +4,14 @@ import java.awt.Color;
 import java.awt.Graphics;
 
 import dev.sid.camera.CameraBound;
+import dev.sid.entities.projectiles.SpellCast;
 import dev.sid.gfx.Animation;
 import dev.sid.gfx.Rect;
 import dev.sid.gfx.Sprite;
 import dev.sid.gfx.SpriteSheet;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
+import dev.sid.particles.SplashParticle;
 import dev.sid.states.GameState;
 
 public class Player extends Entity
@@ -17,39 +19,68 @@ public class Player extends Entity
 	private SpriteSheet ss;
 	private Sprite sprite;
 	
-	private Sprite spIdle, spJump, spFall;
-	private Animation anWalk, anAtkWalk; // TODO fps shud changes with speed
+	private Sprite spIdle, spJump, spFall, spSlide, spSpellCast;
+	private Animation anWalk, anAttack; 
+	
+	// HUD Asset
+	private SpriteSheet hudSS;
+	private Sprite emptyHealth, healthIcon;
+	private Sprite manaStarSprite, fullMana, twoMana, oneMana, emptyMana;
+	
+	public int maxHealth;
 	
 	public int dir;
 	
-	private float xvel, xAcc, sprintVel, xDeacc;
-	private int walkingDir; // rest = 0, left = -1, right = 1
+	private int walkDir;
+	private float sprintSpeed; // const
+	private float sprintVel;
 	
+	private boolean clickedJump, holdingJump;
 	private float jumpVel;
-	private boolean isJumping;
+	
+	private boolean holdingUp, holdingDown;
+	
+	private boolean clickedDash;
+	private boolean isSliding; // dash + down = slide
+	private Rect slideHitBox;
+	private float slideSpeed, slideFriction, slideStopSpeed; // const
+	private float slideVel;
 	
 	private Rect swingHurtBox;
-	private boolean canAttack;
-	private int atkCoolDownTime, atkCoolDownTimer;
+	private Animation anSlash;
+	private int slashXO;
+	private boolean clickedAttack;
+	private boolean canAttack, isAttacking;
+	
+	private int manaCount, maxManaCount; // temp
+	
+	private boolean clickedSpellCast;
+	private boolean isCasting, spellCasted;
+	private int spellCastTimer, spellCastTime, spellCastStunTime;
+	
+	private PlayerState walkState, jumpState, attackState;
 	
 	private static enum PlayerState
 	{
-		IDLE, 
-		ACCELERATING, SPRINTING, DEACCELERATING, TURNING,
-		ATTACKING
+		IDLE, STUNNED,
+		SPRINTING, DASHING, SLIDING,
+		JUMPING, FALLING,
+		ATTACKING, CASTING
 	}
 	
-	private PlayerState walkState, atkState;
 	
 	public Player()
 	{
 		super();
 		
-		health = 5;
+		health = maxHealth = 5;
+		
 		hitbox = new Rect(20, 23, 23, 41);
+		cx = 32; cy = 36;
+		
 		invinceTime = 60;
 		
-		dir = -1; // leftside by default as drawn in the assets
+		dir = walkDir = +1; // leftside (-1) by default as drawn in the assets
 		
 		// sprite work
 		ss = new SpriteSheet("res/Images/Sprites/Player/PlayerSS.png");
@@ -62,215 +93,394 @@ public class Player extends Entity
 		anWalk.addFrame(ss.get(5, 3, 2, 2));
 		anWalk.addFrame(ss.get(3, 3, 2, 2));
 		
-		anAtkWalk = new Animation(5, false);
-		anAtkWalk.addFrame(ss.get(1, 7, 2, 2));
-		anAtkWalk.addFrame(ss.get(3, 7, 2, 2));
-		anAtkWalk.addFrame(ss.get(5, 7, 2, 2));
-		anAtkWalk.addFrame(ss.get(7, 7, 2, 2));
-		
 		spJump = ss.get(1, 5, 2, 2);
 		spFall = ss.get(3, 5, 2, 2);
-		//
+		spSpellCast = ss.get(5, 5, 2, 2);
+		spSlide = ss.get(7, 5, 2, 2);
 		
-		walkState = atkState = PlayerState.IDLE;
+		anAttack = new Animation(5, false);
+		anAttack.addFrame(ss.get(1, 7, 2, 2));
+		anAttack.addFrame(ss.get(3, 7, 2, 2));
+		anAttack.addFrame(ss.get(5, 7, 2, 2));
+		anAttack.addFrame(ss.get(5, 7, 2, 2));
+		anAttack.addFrame(ss.get(5, 7, 2, 2));
+		anAttack.addFrame(ss.get(5, 7, 2, 2)); // extra frame where no slashing occurs
 		
-		sprintVel = 2.5f;
-		xAcc = sprintVel/10; xDeacc = sprintVel/4;
-		walkingDir = 0;
+		anSlash = new Animation(5, false);
+		anSlash.addFrame(ss.get(1, 9, 1, 1));
+		anSlash.addFrame(ss.get(2, 9, 1, 2));
+		anSlash.addFrame(ss.get(3, 9, 1, 2));
+		anSlash.addFrame(ss.get(4, 9, 1, 2));
 		
-		gravity = 0.3f;
-		jumpVel = 9f;
+		sprite = spIdle;
 		
-		atkCoolDownTimer = 0; atkCoolDownTime = 10;
+		// HUD asset
+		hudSS = new SpriteSheet("res/Images/Sprites/UI/HUD.png");
+		emptyHealth = hudSS.get(1, 1);
+		healthIcon = hudSS.get(2, 1);
+		fullMana = hudSS.get(1, 2, 2, 2);
+		twoMana = hudSS.get(1, 4, 2, 2);
+		oneMana = hudSS.get(1, 6, 2, 2);
+		emptyMana = hudSS.get(1, 8, 2, 2);
+		
+		// states
+		holdingUp = holdingDown = false;
+		
+		walkState = PlayerState.IDLE;
+		sprintSpeed = 2.5f;
+		
+		jumpState = PlayerState.IDLE;
+		clickedJump = false;
+		gravity = 0.5f;
+		jumpVel = 11.8f;
+		
+		attackState = PlayerState.IDLE;
+		slashXO = 16;
+		clickedAttack = false;
+		canAttack = true;
+		
+		slideSpeed = 8f; slideFriction = 0.2f; slideStopSpeed = 1f;
+		slideHitBox = new Rect(6, 32, 52, 32);
+		clickedDash = false;
+		slideVel = 0;
+		
+		manaCount = maxManaCount = 3;
+		
+		clickedSpellCast = false;
+		isCasting = false; spellCasted = false;
+		spellCastTimer = 0; spellCastTime = 5; spellCastStunTime = 30;
 	}
 	
 	public void tick()
 	{
-		walk();
-		attack();
+		input();
+		manageState();
 		
-		fall();
-		jump();
-		yMove = yvel;
+		hurtOnTouchingEnemy();
 		
-		tickStandardTimers();
+		handlePhysics();
+		handleTimers();
 		
 		animate();
-		sprite.updateXDir(dir);
+	}
+	
+	private void input()
+	{
+		holdingUp = Game.keyInput.up.pressing;
+		holdingDown = Game.keyInput.down.pressing;
+		
+		// walk
+		
+		if(walkState != PlayerState.STUNNED && !isSliding)
+		{
+			walkState = PlayerState.IDLE;
+			
+			if(Game.keyInput.left.pressing && Game.keyInput.right.pressing) // pressing both
+				walkState = PlayerState.IDLE;
+			else if(Game.keyInput.right.pressing)
+			{
+				walkState = PlayerState.SPRINTING;
+				walkDir = +1;
+				
+				if(attackState != PlayerState.ATTACKING) dir = +1;
+			}
+			else if(Game.keyInput.left.pressing)
+			{
+				walkState = PlayerState.SPRINTING;
+				walkDir = -1;
+				
+				if(attackState != PlayerState.ATTACKING) dir = -1;
+			}
+		}
+		
+		
+		// jump
+		
+		clickedJump = Game.keyInput.jump.clicked;
+		
+		holdingJump = Game.keyInput.jump.pressing;
+		
+		// attack
+		
+		clickedAttack = Game.keyInput.attack.clicked;
+		
+		// sliding & dashing
+		
+		clickedDash = Game.keyInput.dash.clicked;
+		
+		// spell casting
+		
+		clickedSpellCast = Game.keyInput.spell.clicked;
+	}
+	private void manageState()
+	{
+		// jumping
+		if(jumpState != PlayerState.STUNNED)
+		{
+			if((clickedJump && isGrounded()) || (yvel < 0))
+				jumpState = PlayerState.JUMPING;
+			else if(yvel >= 0)
+				jumpState = PlayerState.FALLING;
+			
+			if(isGrounded() && !clickedJump)
+				jumpState = PlayerState.FALLING;
+		}
+		
+		// attack
+		if(clickedAttack && canAttack)
+		{
+			// dont attack if casting
+			if(isCasting || isSliding)
+				return;
+			
+			// raise mana on every hit
+			// TODO: rn mana regenerates even if u hit air
+			// TODO: make it so only happens when u hit an enemy
+			if(manaCount < maxManaCount) manaCount++;
+			
+			attackState = PlayerState.ATTACKING;
+			canAttack = false;
+		}
+		
+		if(attackState == PlayerState.ATTACKING)
+		{
+			int xo = 0;
+			if(dir == -1) xo = -slashXO+4;
+			else if(dir == 1) xo = Game.UNIT*2 -slashXO+4 + 1;
+			swingHurtBox = new Rect(xo, 6, 23, 55);
+			
+			if(anAttack.ended)
+			{
+				// end attack when animation ends
+				attackState = PlayerState.IDLE;
+				
+				anAttack.reset();
+				anSlash.reset();
+				
+				canAttack = true;
+			}
+		}
+		
+		isAttacking = (attackState == PlayerState.ATTACKING);
+		
+		// sliding & dashing
+		if(holdingDown && clickedDash && isGrounded())
+		{
+			if(isSliding || isAttacking || isCasting)
+				return;
+			
+			walkState = PlayerState.SLIDING;
+			isSliding = true;
+			
+			slideVel = slideSpeed;
+		}
+		
+		// spell cast
+		if(clickedSpellCast)
+		{
+			if(manaCount <= 0) return; // no mana left
+				
+			// dont cast if
+			if(isSliding || isAttacking || isCasting)
+				return;
+			
+			attackState = PlayerState.CASTING;
+			walkState = jumpState = PlayerState.STUNNED;
+			isCasting = true;
+			
+			manaCount--;
+		}
+	}
+	private void handlePhysics()
+	{
+		// walking & sprinting
+		if(!isSliding)
+		{
+			if(walkState == PlayerState.SPRINTING)
+				sprintVel = walkDir * sprintSpeed;
+			else if(walkState == PlayerState.IDLE || isAttacking)
+				sprintVel = 0;
+			
+			if(!isCasting)
+				xMove = sprintVel;
+		}
+		
+		
+		// jumping & falling
+		fall();
+		
+		if(clickedJump && isGrounded())
+		{
+			if(isSliding) return;
+			
+			yvel = -jumpVel;
+		}
+		
+		if(jumpState == PlayerState.JUMPING && !holdingJump)
+			yvel = 0;
+
+		if(isCasting) yvel = 0;
+		
+		yMove = yvel;
+		
+		
+		// attack
+		if(isAttacking && anAttack.getIndex() < 4)
+		{
+			for(Entity e : Room.currentRoom.entities)
+			{
+				if(!e.equals(this) && e.hitbox.intersectsWith(swingHurtBox, e.getX(), e.getY(), getX(), getY()))
+				{
+					int dmg = 1;
+					float kb = 2 + (float) (Math.random()*2);
+					
+					e.knock(kb * dir, 0);
+					e.hurt(dmg);
+					
+					new SplashParticle(e, new Color(100, 0, 0));
+				}
+			}
+		}
+		
+		// sliding
+		if(isSliding)
+		{
+			slideVel -= slideFriction;
+			
+			if(slideVel < slideStopSpeed)
+			{ // end sliding
+				walkState = PlayerState.IDLE;
+				isSliding = false;
+			}
+			
+			xMove = slideVel * dir;
+		}
+		
+		// spell casting
+		if(spellCastTimer > spellCastTime && !spellCasted)
+		{
+			if(dir == -1)
+				Room.currentRoom.addEntityAtUnit(new SpellCast(dir), getX()/Game.UNIT, getY()/Game.UNIT);
+			else if(dir == +1)
+				Room.currentRoom.addEntityAtUnit(new SpellCast(dir), getX()/Game.UNIT+1, getY()/Game.UNIT);
+			spellCasted = true;
+		}
+		
+		
+		// general
 		
 		move();
 	}
 	
-	
-	/*  PSEUDOCODE IDEA FOR NEW WAY OF HANDLING TICK()
-	 *  INPUT()
-	 *	STATE LOGIC (like state combos and overriding)
-	 *  PHYSICS (move(), fall() for gravity, etc)
-	 *  TIMERS (iframes or state timers)
-	 *  ANIMATE()
-	 */ 
-	
-	private void attack()
+	private void handleTimers()
 	{
-		if(atkState != PlayerState.ATTACKING && canAttack == false) // when cant attacking
+		if(isCasting)
 		{
-			atkCoolDownTimer++;
+			spellCastTimer++;
 			
-			if(atkCoolDownTimer >= atkCoolDownTime) {
-				canAttack = true;
-				atkCoolDownTimer = 0;
-			}
-		}
-		
-		if(Game.keyInput.attack.clicked && canAttack) // to attack
-		{
-			atkState = PlayerState.ATTACKING;
-			canAttack = false;
-		}
-		
-		if(atkState == PlayerState.ATTACKING) // while attacking
-		{
-			int xo, yo;
-			xo = 0; yo = 36;
-			if(dir == -1) xo = 0;
-			else if(dir == 1) xo = 48;
-			swingHurtBox = new Rect(xo, yo, 16, 28);
-			
-			for(Entity e : Room.currentRoom.entities)
+			if(spellCastTimer > spellCastStunTime)
 			{
-				if(e.hitbox.intersectsWith(swingHurtBox, e.getX(), e.getY(), getX(), getY()) && !e.equals(this))
-				{
-					int dmg = 1;
-					float kb = 4 + (float) (Math.random() * 2);
-					
-					e.knock(kb * dir, 0);
-					e.hurt(dmg);
-				}
-			}
-			
-			if(anAtkWalk.ended) {
-				atkState = PlayerState.IDLE;
-				anAtkWalk.reset();
+				isCasting = false;
+				spellCasted = false;
+				
+				attackState = PlayerState.IDLE;
+				jumpState = walkState = PlayerState.IDLE;
+				
+				spellCastTimer = 0;
 			}
 		}
+	
+		tickInvinceTimer();
 	}
 	
-	private void walk()
+	private void hurtOnTouchingEnemy()
 	{
-		if(Game.keyInput.right.pressing)
+		for(Entity e : Room.currentRoom.entities)
 		{
-			walkingDir = dir = 1;
-			
-			if(xvel < sprintVel)
+			if(e instanceof Enemy == false) return;
+			if(((Enemy) (e)).damageOnContact())
+			if((((Enemy) (e)).getHurtbox().intersectsWith(hitbox, e.getX(), e.getY(), getX(), getY())))
 			{
-				xvel += xAcc;
-				
-				walkState = PlayerState.ACCELERATING;
-				if(xvel < 0) // velocity to the left
-					walkState = PlayerState.TURNING;
-			}
-			else
-			{
-				xvel = sprintVel;
-				walkState = PlayerState.SPRINTING;
-			}
-			
-		}
-		else if(Game.keyInput.left.pressing)
-		{
-			walkingDir = dir = -1;
-			
-			if(-xvel < sprintVel)
-			{
-				xvel -= xAcc;
-				
-				walkState = PlayerState.ACCELERATING;
-				if(-xvel < 0) // velocity to the right
-					walkState = PlayerState.TURNING;
-			}
-			else
-			{
-				xvel = -sprintVel;
-				walkState = PlayerState.SPRINTING;
+				hurt(1);
+				// change hurt dmg and knockback thru interface
 			}
 		}
-		else
-		{
-			if(walkingDir == 1)
-			{
-				xvel -= xDeacc;
-				walkState = PlayerState.DEACCELERATING;
-			}
-			if(walkingDir == -1)
-			{
-				xvel += xDeacc;
-				walkState = PlayerState.DEACCELERATING;				
-			}
-			if(walkState == PlayerState.DEACCELERATING && Math.signum(xvel) != walkingDir) // xvel crosses 0
-			{
-				xvel = 0;
-				walkingDir = 0;
-				walkState = PlayerState.IDLE;
-			}
-		}
-		
-		xMove = xvel;
-//		System.out.println(walkState + ";" + xvel);
 	}
 	
 	private void animate()
 	{
-		if(yMove != 0) // falling or rising
+		if(walkState == PlayerState.SPRINTING)
 		{
-			if(yMove > 0) // falling
-				sprite = spFall;
-			else if(yMove < 0) // rising
-				sprite = spJump;
+			sprite = anWalk.getFrame();
+			anWalk.tick();
 		}
-		else if(xMove == 0) // standing still
+		else
 		{
+			anWalk.reset();
 			sprite = spIdle;
 		}
-		else if(xMove != 0) // moving horizontal
+		
+		if(!isGrounded())
 		{
-			anWalk.tick();
-			sprite = anWalk.getFrame();
+			if(jumpState == PlayerState.JUMPING)
+				sprite = spJump;
+			else if(jumpState == PlayerState.FALLING)
+				sprite = spFall;
 		}
 		
-		if(atkState == PlayerState.ATTACKING) // TODO draw animations for different types of movement swing attack
+		if(isAttacking)
 		{
-			anAtkWalk.tick();
-			if(!anAtkWalk.ended) sprite = anAtkWalk.getFrame();
-		}
-	}
-	
-	private void jump() // TODO change completely later
-	{
-		if(Game.keyInput.jump.clicked && isGrounded())
-		{
-			yvel = -jumpVel;
-			isJumping = true;
+			sprite = anAttack.getFrame();
+			anAttack.tick();
+			anSlash.tick();
+			anSlash.getFrame().updateXDir(dir);
 		}
 		
-		if(isJumping && yvel >= 0) isJumping = false;
-		
-		if(isJumping && !Game.keyInput.jump.pressing)
+		if(isSliding)
 		{
-			yvel = -0.5f;
-			isJumping = false;
+			sprite = spSlide;
 		}
+		
+		if(isCasting)
+		{
+			sprite = spSpellCast;
+		}
+		
+		sprite.updateXDir(dir);
 	}
 	
 	public void render(Graphics g)
 	{
 		sprite.draw(g, x, y);
 		
-		// debug 
+		if(attackState == PlayerState.ATTACKING && !anSlash.ended)
+		{
+			if(dir == -1) anSlash.getFrame().draw(g, x - slashXO, y);
+			if(dir == +1) anSlash.getFrame().draw(g, x - slashXO + (Game.UNIT*2), y);
+		}
+		
+		
+		// debug
 		if(GameState.showHitbox)
-			if(atkState == PlayerState.ATTACKING) {
+			if(attackState == PlayerState.ATTACKING && !anSlash.ended) {
 				g.setColor(Color.red);
 				swingHurtBox.show(g, x, y);
 			}
+	}
+	
+	public void drawInterface(Graphics g)
+	{
+		if(manaCount == 3) manaStarSprite = fullMana;
+		else if(manaCount == 2) manaStarSprite = twoMana;
+		else if(manaCount == 1) manaStarSprite = oneMana;
+		else manaStarSprite = emptyMana;
+		
+		manaStarSprite.drawOnScreen(g, 0, 0);
+		
+		for(int i = 0; i < maxHealth; i++)
+			emptyHealth.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT / 2);
+		for(int i = 0; i < health; i++)
+			healthIcon.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT / 2);
 	}
 	
 	public CameraBound getCurrentBound()

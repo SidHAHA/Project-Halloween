@@ -1,6 +1,7 @@
 package dev.sid.camera;
 
 import dev.sid.entities.Entity;
+import dev.sid.entities.Player;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
 import dev.sid.states.GameState;
@@ -20,6 +21,9 @@ public class Camera
 	
 	private int speedX = 1, speedY = 1;
 	
+	// debug
+	private boolean frozen = false;
+	
 	private void getFocus()
 	{
 		focusX = focus.getX();
@@ -28,6 +32,10 @@ public class Camera
 	
 	public void move()
 	{
+		if(Game.keyInput.camFreeze.clicked) frozen = !frozen;
+		if(frozen) return;
+		
+		
 		camMode = currentBound() != null ? currentBound().type : 0;
 		
 		getFocus();
@@ -50,7 +58,11 @@ public class Camera
 			targetY = focusY - (Game.UNIT * 4);
 		}
 		
+		
+//		faceCamToPlayerDir();
+		
 		moveToTarget();
+		
 		clamp();
 	}
 	
@@ -64,7 +76,7 @@ public class Camera
 		if(!lastBound.equals(currentBound())) {
 			changingMode = true;
 			lastBound = currentBound();
-//			System.out.println("CHANGED BOUND!!!!!!!1!!!!!!!1!!!!!!!1!!!!!!!1!");
+//			System.out.println("CHANGED BOUND");
 		}
 		if(!changingMode) {
 			camX = targetX;
@@ -90,9 +102,19 @@ public class Camera
 			changingMode = false;
 		
 		
-		// TEMPORARY
+		// TEMPORARY (TODO: remove and then fix the smooth camera flow towards )
 		camX = targetX;
 		camY = targetY;
+	}
+	
+	private void faceCamToPlayerDir()
+	{
+		if(focus instanceof Player == false)
+			return;
+		
+		Player focusP = (Player) focus;
+		
+		targetX = focusX - (Game.UNIT * 8) + focusP.dir * Game.UNIT * 2;
 	}
 	
 	private void clamp()

@@ -5,11 +5,14 @@ import java.awt.Graphics;
 import dev.sid.gfx.Rect;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
+import dev.sid.particles.Explosion;
 
 public abstract class Entity
 {
 	protected float x, y;
+	
 	public Rect hitbox;
+	public int cx, cy; // centre of entities, for certain behaviors
 	
 	public int health;
 	public boolean isInvincible;
@@ -25,6 +28,10 @@ public abstract class Entity
 	protected boolean bumpUp, bumpDown, bumpLeft, bumpRight;
 	
 	protected float gravity, yvel, maxFallSpeed;
+	
+	
+	public int spawnX, spawnY; // for entity data in rooms, and their behviours
+	
 	
 	public abstract void tick();
 	public abstract void render(Graphics g);
@@ -43,7 +50,7 @@ public abstract class Entity
 		yvel = 0; gravity = 0.3f; maxFallSpeed = 8f;
 	}
 	
-	public void tickStandardTimers()
+	public void tickInvinceTimer()
 	{
 		// invince timer
 		if(isInvincible) invinceTimer++;
@@ -55,14 +62,19 @@ public abstract class Entity
 	}
 	public void hurt(int dmg)
 	{
-		if(isInvincible) return; // cant get hurt if invincible
+		if(isInvincible) return;
 		
 		health -= dmg;
-		if(health <= 0) dead = true;
-		
+		if(health <= 0)
+			die();
 		
 		isInvincible = true;
-		invinceTimer++;
+	}
+	
+	public void die()
+	{
+		dead = true;
+		new Explosion(getX()+Game.UNIT/2, getY()-Game.UNIT/2);
 	}
 	
 	public void knock(float xkb, float ykb)
