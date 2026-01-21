@@ -13,6 +13,7 @@ public abstract class Entity
 	
 	public Rect hitbox;
 	public int cx, cy; // centre of entities, for certain behaviors
+	public boolean isSolid; // wether can pass thru blocks or not
 	
 	public int health;
 	public boolean isInvincible;
@@ -39,6 +40,7 @@ public abstract class Entity
 	public Entity()
 	{
 		hitbox = new Rect(0, 0, Game.UNIT, Game.UNIT);
+		isSolid = true;
 		
 		health = 1;
 		invinceTimer = 0; invinceTime = 20;
@@ -63,7 +65,7 @@ public abstract class Entity
 	public void hurt(int dmg)
 	{
 		if(isInvincible) return;
-		
+
 		health -= dmg;
 		if(health <= 0)
 			die();
@@ -74,7 +76,7 @@ public abstract class Entity
 	public void die()
 	{
 		dead = true;
-		new Explosion(getX()+Game.UNIT/2, getY()-Game.UNIT/2);
+//		new Explosion(getX()+Game.UNIT/2, getY()-Game.UNIT/2);
 	}
 	
 	public void knock(float xkb, float ykb)
@@ -127,7 +129,7 @@ public abstract class Entity
 		bumpLeft = false;
 		bumpRight = false;
 		
-		if(xMove < 0) // left
+		if(xMove < 0 && isSolid) // left
 		{
 			int tx = (int) (x + hitbox.xOffset + xMove);
 			
@@ -138,7 +140,7 @@ public abstract class Entity
 			}
 		}
 		
-		if(xMove > 0) // right
+		if(xMove > 0 && isSolid) // right
 		{
 			int tx = (int) (x + hitbox.xOffset + hitbox.width -1 + xMove);
 			
@@ -157,7 +159,7 @@ public abstract class Entity
 		bumpUp = false;
 		bumpDown = false;
 		
-		if(yMove < 0) // up
+		if(yMove < 0 && isSolid) // up
 		{
 			int ty = (int) (y + hitbox.yOffset + yMove);
 			
@@ -168,7 +170,7 @@ public abstract class Entity
 			}
 		}
 		
-		if(yMove > 0) // down
+		if(yMove > 0 && isSolid) // down
 		{
 			int ty = (int) (y + hitbox.yOffset + hitbox.height - 1 + yMove);
 			

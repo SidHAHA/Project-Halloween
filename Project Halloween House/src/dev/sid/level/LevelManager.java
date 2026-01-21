@@ -2,6 +2,7 @@ package dev.sid.level;
 
 import dev.sid.entities.FallingPlate;
 import dev.sid.entities.KettleBlobShooter;
+import dev.sid.entities.PepperShaker;
 import dev.sid.entities.SaltShaker;
 import dev.sid.entities.Shoe;
 import dev.sid.entities.WhippingVase;
@@ -69,6 +70,7 @@ public class LevelManager
 		kitchenTestBottom = new Room("kitchen test 05");
 		b51 = new RoomLink(kitchenTestBottom, RoomLink.U, 9, 3);
 		kitchenTestBottom.addEntityAtUnit(new SaltShaker(), 18, 4);
+		kitchenTestBottom.addEntityAtUnit(new PepperShaker(), 15, 4);
 		
 		kitchenTest2 = new Room("kitchen test 03");
 		b32 = new RoomLink(kitchenTest2, RoomLink.L, 5, 4);
@@ -88,7 +90,7 @@ public class LevelManager
 		
 //		entr01.addEntityAtUnit(player, 4, 4);
 //		Room.setRoom(entr01);
-		kitchenTestBottom.addEntityAtUnit(GameState.getPlayer(), 10, 0);
-		Room.setRoom(kitchenTestBottom);
+		kitchenTest3.addEntityAtUnit(GameState.getPlayer(), 6, 6);
+		Room.setRoom(kitchenTest3);
 	}
 }

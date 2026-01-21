@@ -16,7 +16,7 @@ public class SaltShaker extends Entity implements Enemy
 {
 	private SpriteSheet ss;
 	private Sprite sprite;
-	private Sprite spIdle, spPuffed; // temp
+	private Sprite spIdle, spPuffed, spSpraying; // temp
 	private Animation anRelease;
 	
 	private enum State
@@ -29,7 +29,7 @@ public class SaltShaker extends Entity implements Enemy
 	
 	private float vx, vy;
 	
-	private int playerDetectionRadius;
+	private int playerDetectionRadius, playerForgetRadius;
 	private boolean playerDetected;
 	
 	private int hopPrepTimer, hopPrepTime;
@@ -51,8 +51,9 @@ public class SaltShaker extends Entity implements Enemy
 		ss.setUnit(16);
 		spIdle = ss.get(1, 1, 4, 5);
 		spPuffed = ss.get(5, 1, 4 ,5);
+		spSpraying = ss.get(9, 1, 4, 5);
 		anRelease = new Animation(10, true);
-		anRelease.addFrame(spIdle);
+		anRelease.addFrame(spSpraying);
 		anRelease.addFrame(spPuffed);
 		sprite = spIdle;
 		
@@ -60,16 +61,18 @@ public class SaltShaker extends Entity implements Enemy
 		cx = 30; cy = 48; 
 		health = 4;
 		
-		state = State.PREPARING_HOP;
+//		state = State.PREPARING_HOP;
+		state = State.PUFFED;
 		dir = -1;
 		
 		playerDetectionRadius = Game.UNIT * 6;
+		playerForgetRadius = Game.UNIT * 8;
 		playerSprayRadius = Game.UNIT * 4;
 		playerDetected = playerInSprayProx = false;
 		
 		hopPrepTimer = hopPrepTime = 20; 
 		hopped = false;
-		hopRestTimer = 0; hopRestTime = 120; chaseHopRestTime = 30;
+		hopRestTimer = 0; hopRestTime = 120; chaseHopRestTime = 10;
 		
 		puffTimer = 0; puffTime = 60;
 		sprayTimer = 0; sprayTime = 60;
@@ -90,7 +93,10 @@ public class SaltShaker extends Entity implements Enemy
 
 	private void manageState()
 	{
-		playerDetected = playerInRadius(playerDetectionRadius);
+		if(playerInRadius(playerDetectionRadius))
+			playerDetected = true;
+		if(playerDetected && !playerInRadius(playerForgetRadius))
+			playerDetected = false;
 		playerInSprayProx = playerInRadius(playerSprayRadius);
 		
 		if(state == State.PREPARING_HOP)
@@ -148,8 +154,8 @@ public class SaltShaker extends Entity implements Enemy
 			else rT = hopRestTime;
 			
 			// occasionally change direction
-			if((int) (Math.random() * 60) == 0) dir *= -1;
-			
+			if(!playerDetected && (int) (Math.random() * 60) == 0) dir *= -1;
+ 			
 			hopRestTimer++;
 			if(hopRestTimer > rT)
 			{
@@ -171,7 +177,11 @@ public class SaltShaker extends Entity implements Enemy
 		else if(state == State.SPRAYING)
 		{
 			if(sprayTimer % 20 == 0)
-				new SaltParticle(this); // spawn new salt particle for every 20 frames
+			{ // spawn salt grains for every 20 frames
+				int intensity = 2 + (int) (Math.random() * 6);
+				for(int i = 0; i < intensity; i++)
+					new SaltGrain(this);
+			}
 			
 			sprayTimer++;
 			if(sprayTimer > sprayTime)
@@ -252,9 +262,6 @@ public class SaltShaker extends Entity implements Enemy
 	public void render(Graphics g)
 	{
 		sprite.draw(g, x, y);
-		g.setColor(Color.PINK);
-		Text.drawText(g, state.toString(), getX(), getY());
-		Text.drawText(g, String.valueOf(onSprayCooldown), getX(), getY()-16);
 		
 		if(GameState.showHitbox)
 		{
@@ -267,6 +274,10 @@ public class SaltShaker extends Entity implements Enemy
 					(getY() + cy - GameState.getCamera().camY) * Game.SCALE,
 					(p.getX() + p.cx - GameState.getCamera().camX) * Game.SCALE,
 					(p.getY() + p.cy - GameState.getCamera().camY) * Game.SCALE);
+			
+			g.setColor(Color.PINK);
+			Text.drawText(g, state.toString(), getX(), getY());
+			Text.drawText(g, String.valueOf(onSprayCooldown), getX(), getY()-16);
 		}
 	}
 	
@@ -291,27 +302,84 @@ public class SaltShaker extends Entity implements Enemy
 	}
 }
 
-class SaltParticle extends Entity implements Enemy
+class SaltGrain extends Entity implements Enemy
 {
-	public SaltParticle(SaltShaker source)
+	private int size = 8; // common size
+	
+	private float vx, vy;
+	private float fallSpeed;
+	
+	private float x0; // mean position for sinusodial floating
+	private int tick;
+	private int colorOpacity;
+	
+	public SaltGrain(SaltShaker source)
 	{
-		x = source.cx;
-		y = source.cy + (int) (Math.random() * 16);
+		isSolid = false;
+		
+		if((int) (Math.random() * 8) == 0) size = 4; // 1 in 8 would be big sized
+		hitbox = new Rect(0, 0, size, size);
 		
 		Room.currentRoom.addEntity(this);
+		x = source.x + 21 + (int) (Math.random() * 18);
+		y = source.y + 11 + (int) (Math.random() * 13);
+		
+		vx = (float) (0.5f - Math.random()) * 5;
+		vy = -3 - (int) (Math.random() * 3);
+		
+		gravity = 0.15f; // only for before it hits vy=0
+		fallSpeed = 7 + (int) (Math.random() * 2);
+		fallSpeed /= 10;
+		
+		tick = 0;
+		
+		colorOpacity = 255;
 	}
 	
 	@Override
-	public void tick() {
-		yMove = -0.1f;
+	public void tick()
+	{
+		if(vy < 0) // only deaccelerate while rising
+		{
+			vy += gravity;
+			if(vy > -1) // to freeze the grains for a little in midair before falling
+			{
+				vx = 0;
+				gravity = 0.025f;
+				
+				x0 = x;
+			}
+		}
+		else // falling
+		{
+			vx = 0;
+			vy = fallSpeed; // fall w const vertical speed
+			
+			tick++;
+			x = x0 + (float) Math.sin((float) tick / 32) * 16; // sine wave
+			
+			if(tick > 60) // start fading after 1 sec
+			{
+				colorOpacity = 255 - (tick - 60) * 2;
+				
+				if(colorOpacity < 0) die();
+			}
+		}
+		
+		xMove = vx;
+		yMove = vy;
 		move();
-		System.out.println("im alive");
 	}
 
 	@Override
 	public void render(Graphics g) {
-		g.setColor(Color.WHITE);
-		Rect.drawFilledRectangle(g, getX(), getY(), 10, 10);
+		g.setColor(new Color(255, 255, 255, colorOpacity));
+		Rect.drawFilledRectangle(g, getX(), getY(), size, size);
+		g.setColor(new Color(189, 154, 223, colorOpacity));
+		if(size == 4)
+			Rect.drawFilledRectangle(g, getX()+size/2, getY(), size/2, size);
+		else if(size == 8)
+			Rect.drawFilledRectangle(g, getX()+size/2, getY()+size/2, size/2, size/2);
 	}
 
 	// enemy methods
@@ -321,6 +389,6 @@ class SaltParticle extends Entity implements Enemy
 	}
 	@Override
 	public Rect getHurtbox() {
-		return new Rect(0, 0, 1, 1);
+		return new Rect(0, 0, size, size);
 	}
 }

@@ -8,6 +8,7 @@ import dev.sid.gfx.Rect;
 import dev.sid.gfx.SpriteSheet;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
+import dev.sid.particles.Explosion;
 import dev.sid.states.GameState;
 
 public class SpellCast extends Entity
@@ -84,6 +85,7 @@ public class SpellCast extends Entity
 		// TODO: add explosion particle & camera shake effect on destroy
 		
 		die();
+		new Explosion(getX()+Game.UNIT/2, getY()-Game.UNIT/2);
 	}
 	
 	@Override

@@ -4,14 +4,13 @@ import java.awt.Color;
 import java.awt.Graphics;
 
 import dev.sid.camera.CameraBound;
-import dev.sid.entities.projectiles.SpellCast;
+import dev.sid.entities.projectiles.StarSlice;
 import dev.sid.gfx.Animation;
 import dev.sid.gfx.Rect;
 import dev.sid.gfx.Sprite;
 import dev.sid.gfx.SpriteSheet;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
-import dev.sid.particles.SplashParticle;
 import dev.sid.states.GameState;
 
 public class Player extends Entity
@@ -54,9 +53,15 @@ public class Player extends Entity
 	
 	private int manaCount, maxManaCount; // temp
 	
-	private boolean clickedSpellCast;
-	private boolean isCasting, spellCasted;
-	private int spellCastTimer, spellCastTime, spellCastStunTime;
+	public StarSlice activeStarSlice;
+	public int starSliceChargeTimer, starSliceChargeTime;
+	public boolean chargingStarSlice, starSlicing;
+	
+	// ARCHIVE
+	// Spell Cast (GONE AND MAYBE SOON FORGOTTEN)
+//	private boolean clickedSpellCast;
+//	private boolean isCasting, spellCasted;
+//	private int spellCastTimer, spellCastTime, spellCastStunTime;
 	
 	private PlayerState walkState, jumpState, attackState;
 	
@@ -65,7 +70,10 @@ public class Player extends Entity
 		IDLE, STUNNED,
 		SPRINTING, DASHING, SLIDING,
 		JUMPING, FALLING,
-		ATTACKING, CASTING
+		ATTACKING, STAR_SLICING, 
+		
+		// archived
+		CASTING
 	}
 	
 	
@@ -146,19 +154,25 @@ public class Player extends Entity
 		
 		manaCount = maxManaCount = 3;
 		
-		clickedSpellCast = false;
-		isCasting = false; spellCasted = false;
-		spellCastTimer = 0; spellCastTime = 5; spellCastStunTime = 30;
+		chargingStarSlice = false;
+		starSliceChargeTimer = 0; starSliceChargeTime = 60;
+		activeStarSlice = null;
+		
+//		clickedSpellCast = false;
+//		isCasting = false; spellCasted = false;
+//		spellCastTimer = 0; spellCastTime = 5; spellCastStunTime = 30;
 	}
 	
 	public void tick()
 	{
 		input();
+		
 		manageState();
 		
 		hurtOnTouchingEnemy();
 		
 		handlePhysics();
+		
 		handleTimers();
 		
 		animate();
@@ -208,9 +222,18 @@ public class Player extends Entity
 		
 		clickedDash = Game.keyInput.dash.clicked;
 		
-		// spell casting
 		
-		clickedSpellCast = Game.keyInput.spell.clicked;
+		// star slice
+		
+		if(Game.keyInput.spell.pressing
+				&& (!isSliding && !isAttacking))
+			chargingStarSlice = true;
+		else
+			chargingStarSlice = false;
+		
+		
+		// spell casting. TODO: remove this
+//		clickedSpellCast = Game.keyInput.spell.clicked;
 	}
 	private void manageState()
 	{
@@ -226,12 +249,40 @@ public class Player extends Entity
 				jumpState = PlayerState.FALLING;
 		}
 		
-		// attack
+		// star slice
+		  // charging
+		if(chargingStarSlice)
+		{
+			starSliceChargeTimer++;
+		}
+		if(!chargingStarSlice)
+		{
+			if(starSliceChargeTimer >= starSliceChargeTime)
+			{
+				attackState = PlayerState.STAR_SLICING;
+				new StarSlice(this); // initiate star slice
+				starSlicing = true;
+			}
+			starSliceChargeTimer = 0;
+		}
+		  // end
+		if(attackState == PlayerState.STAR_SLICING && activeStarSlice == null)
+		{
+			attackState = PlayerState.IDLE;
+			starSlicing = false;
+		}
+		
+		
+		// wand slash attack
 		if(clickedAttack && canAttack)
 		{
 			// dont attack if casting
-			if(isCasting || isSliding)
+			if(isSliding || starSlicing ||
+					(chargingStarSlice && starSliceChargeTimer >= starSliceChargeTime))
+			{
+				System.out.println("returned");
 				return;
+			}
 			
 			// raise mana on every hit
 			// TODO: rn mana regenerates even if u hit air
@@ -266,7 +317,7 @@ public class Player extends Entity
 		// sliding & dashing
 		if(holdingDown && clickedDash && isGrounded())
 		{
-			if(isSliding || isAttacking || isCasting)
+			if(isSliding || isAttacking)
 				return;
 			
 			walkState = PlayerState.SLIDING;
@@ -275,21 +326,24 @@ public class Player extends Entity
 			slideVel = slideSpeed;
 		}
 		
+		System.out.println(canAttack);
+		
+		// ARCHIVES
 		// spell cast
-		if(clickedSpellCast)
-		{
-			if(manaCount <= 0) return; // no mana left
-				
-			// dont cast if
-			if(isSliding || isAttacking || isCasting)
-				return;
-			
-			attackState = PlayerState.CASTING;
-			walkState = jumpState = PlayerState.STUNNED;
-			isCasting = true;
-			
-			manaCount--;
-		}
+//		if(clickedSpellCast)
+//		{
+//			if(manaCount <= 0) return; // no mana left
+//				
+//			// dont cast if
+//			if(isSliding || isAttacking || isCasting)
+//				return;
+//			
+//			attackState = PlayerState.CASTING;
+//			walkState = jumpState = PlayerState.STUNNED;
+//			isCasting = true;
+//			
+//			manaCount--;
+//		}
 	}
 	private void handlePhysics()
 	{
@@ -301,8 +355,7 @@ public class Player extends Entity
 			else if(walkState == PlayerState.IDLE || isAttacking)
 				sprintVel = 0;
 			
-			if(!isCasting)
-				xMove = sprintVel;
+			xMove = sprintVel;
 		}
 		
 		
@@ -319,8 +372,6 @@ public class Player extends Entity
 		if(jumpState == PlayerState.JUMPING && !holdingJump)
 			yvel = 0;
 
-		if(isCasting) yvel = 0;
-		
 		yMove = yvel;
 		
 		
@@ -337,7 +388,7 @@ public class Player extends Entity
 					e.knock(kb * dir, 0);
 					e.hurt(dmg);
 					
-					new SplashParticle(e, new Color(100, 0, 0));
+//					new SplashParticle(e, new Color(100, 0, 0));
 				}
 			}
 		}
@@ -356,15 +407,22 @@ public class Player extends Entity
 			xMove = slideVel * dir;
 		}
 		
+		// star slice
+		if(activeStarSlice != null)
+			activeStarSlice.tick();
+		
+		// ARCHIVES 
+		
 		// spell casting
-		if(spellCastTimer > spellCastTime && !spellCasted)
-		{
-			if(dir == -1)
-				Room.currentRoom.addEntityAtUnit(new SpellCast(dir), getX()/Game.UNIT, getY()/Game.UNIT);
-			else if(dir == +1)
-				Room.currentRoom.addEntityAtUnit(new SpellCast(dir), getX()/Game.UNIT+1, getY()/Game.UNIT);
-			spellCasted = true;
-		}
+//		if(spellCastTimer > spellCastTime && !spellCasted)
+//		{
+//			if(dir == -1)
+//				Room.currentRoom.addEntityAtUnit(new SpellCast(dir), getX()/Game.UNIT, getY()/Game.UNIT);
+//			else if(dir == +1)
+//				Room.currentRoom.addEntityAtUnit(new SpellCast(dir), getX()/Game.UNIT+1, getY()/Game.UNIT);
+//			spellCasted = true;
+//		}
+		
 		
 		
 		// general
@@ -374,21 +432,21 @@ public class Player extends Entity
 	
 	private void handleTimers()
 	{
-		if(isCasting)
-		{
-			spellCastTimer++;
-			
-			if(spellCastTimer > spellCastStunTime)
-			{
-				isCasting = false;
-				spellCasted = false;
-				
-				attackState = PlayerState.IDLE;
-				jumpState = walkState = PlayerState.IDLE;
-				
-				spellCastTimer = 0;
-			}
-		}
+//		if(isCasting)
+//		{
+//			spellCastTimer++;
+//			
+//			if(spellCastTimer > spellCastStunTime)
+//			{
+//				isCasting = false;
+//				spellCasted = false;
+//				
+//				attackState = PlayerState.IDLE;
+//				jumpState = walkState = PlayerState.IDLE;
+//				
+//				spellCastTimer = 0;
+//			}
+//		}
 	
 		tickInvinceTimer();
 	}
@@ -397,12 +455,13 @@ public class Player extends Entity
 	{
 		for(Entity e : Room.currentRoom.entities)
 		{
-			if(e instanceof Enemy == false) return;
-			if(((Enemy) (e)).damageOnContact())
-			if((((Enemy) (e)).getHurtbox().intersectsWith(hitbox, e.getX(), e.getY(), getX(), getY())))
+			if(e instanceof Enemy == false) continue;
+			
+			if(((Enemy) (e)).damageOnContact() &&
+					(((Enemy) (e)).getHurtbox().intersectsWith(hitbox, e.getX(), e.getY(), getX(), getY())))
 			{
+				// change hurt DMG and KNOCKBACK thru interface
 				hurt(1);
-				// change hurt dmg and knockback thru interface
 			}
 		}
 	}
@@ -441,23 +500,41 @@ public class Player extends Entity
 			sprite = spSlide;
 		}
 		
-		if(isCasting)
-		{
-			sprite = spSpellCast;
-		}
-		
 		sprite.updateXDir(dir);
 	}
 	
 	public void render(Graphics g)
 	{
+		if(activeStarSlice != null)
+		{
+			activeStarSlice.renderPlayerEffect(g); // happens behind player
+		}
+		
+		
 		sprite.draw(g, x, y);
 		
-		if(attackState == PlayerState.ATTACKING && !anSlash.ended)
+		if(attackState == PlayerState.ATTACKING && !anSlash.ended) // slash
 		{
 			if(dir == -1) anSlash.getFrame().draw(g, x - slashXO, y);
 			if(dir == +1) anSlash.getFrame().draw(g, x - slashXO + (Game.UNIT*2), y);
 		}
+		
+		if(starSliceChargeTimer > 0)
+		{
+			g.setColor(Color.GRAY);
+			Rect.drawFilledRectangle(g, getX()+cx+Game.UNIT, getY()+cy-Game.UNIT,
+					8, 20);
+			g.setColor(Color.ORANGE);
+			if(starSliceChargeTimer >= starSliceChargeTime) g.setColor(new Color(255, 100, 0));
+			int part = (int) (((float) starSliceChargeTimer/ (float) starSliceChargeTime) * 20);
+			Rect.drawFilledRectangle(g, getX()+cx+Game.UNIT, getY()+cy-Game.UNIT+20-part,
+					8, part);
+		}
+		if(activeStarSlice != null)
+		{
+			activeStarSlice.renderSlice(g);
+		}
+		
 		
 		
 		// debug
@@ -477,10 +554,15 @@ public class Player extends Entity
 		
 		manaStarSprite.drawOnScreen(g, 0, 0);
 		
-		for(int i = 0; i < maxHealth; i++)
-			emptyHealth.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT / 2);
-		for(int i = 0; i < health; i++)
-			healthIcon.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT / 2);
+		for(int i = 0; i < maxHealth; i++) {
+			int dy = i%2==1 ? 4 : 0; // to create zig-zag look
+			emptyHealth.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT * 3/4+ dy);
+		}
+		for(int i = 0; i < health; i++) {
+			int dy = i%2==1 ? 4 : 0; // to create zig-zag look
+			healthIcon.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT * 3/4 + dy);
+			
+		}
 	}
 	
 	public CameraBound getCurrentBound()
