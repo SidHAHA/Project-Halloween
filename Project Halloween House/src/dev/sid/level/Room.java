@@ -165,8 +165,12 @@ public class Room
 	{
 		entityRemoveQueue.add(e);
 	}
-	
-	public void addObject(Object o, int xu, int yu)
+
+	public void addObject(Object o)
+	{
+		objects.add(o);
+	}
+	public void addObjectAtUnit(Object o, int xu, int yu)
 	{
 		objects.add(o);
 		o.x = xu * Game.UNIT;

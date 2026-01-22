@@ -8,6 +8,7 @@ import dev.sid.entities.Shoe;
 import dev.sid.entities.WhippingVase;
 import dev.sid.objects.EntranceWallTorch;
 import dev.sid.objects.PeepingPainting;
+import dev.sid.objects.BrickBlock;
 import dev.sid.objects.SteamGeyser;
 import dev.sid.states.GameState;
 
@@ -36,12 +37,12 @@ public class LevelManager
 			entr01.addEntityAtUnit(new FallingPlate(), i*2+28, 2);
 		
 		for(int i = 0; i < 4; i++)
-			entr01.addObject(new EntranceWallTorch(), i*8+14, 5);
+			entr01.addObjectAtUnit(new EntranceWallTorch(), i*8+14, 5);
 		for(int i = 0; i < 8; i++)
-			entr01.addObject(new EntranceWallTorch(), i*8+74, 5);
-		entr01.addObject(new PeepingPainting(0), 38, 5);
-		entr01.addObject(new PeepingPainting(1), 54, 5);
-		entr01.addObject(new PeepingPainting(2), 68, 4);
+			entr01.addObjectAtUnit(new EntranceWallTorch(), i*8+74, 5);
+		entr01.addObjectAtUnit(new PeepingPainting(0), 38, 5);
+		entr01.addObjectAtUnit(new PeepingPainting(1), 54, 5);
+		entr01.addObjectAtUnit(new PeepingPainting(2), 68, 4);
 		
 		// entrance 02
 		entr02 = new Room("entrance02");
@@ -75,12 +76,15 @@ public class LevelManager
 		kitchenTest2 = new Room("kitchen test 03");
 		b32 = new RoomLink(kitchenTest2, RoomLink.L, 5, 4);
 		b34 = new RoomLink(kitchenTest2, RoomLink.R, 6, 3);
-		kitchenTest2.addObject(new SteamGeyser(119), 4, 9); // their wait time is 120 ticks
-		kitchenTest2.addObject(new SteamGeyser(00), 8, 9);
-		kitchenTest2.addObject(new SteamGeyser(119), 12, 9);
+		kitchenTest2.addObjectAtUnit(new SteamGeyser(119), 4, 9); // their wait time is 120 ticks
+		kitchenTest2.addObjectAtUnit(new SteamGeyser(00), 8, 9);
+		kitchenTest2.addObjectAtUnit(new SteamGeyser(119), 12, 9);
 		
 		kitchenTest3 = new Room("kitchen test 04");
 		b43 = new RoomLink(kitchenTest3, RoomLink.L, 4, 4);
+		kitchenTest3.addObject(new BrickBlock(0, 4, 2, 4));
+		kitchenTest3.addObject(new BrickBlock(15, 8, 4, 4));
+		kitchenTest3.addObject(new BrickBlock(19, 10, 3, 2));
 		
 		ek1.linkWith(ke1);
 		b12.linkWith(b21);

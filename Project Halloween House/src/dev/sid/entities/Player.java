@@ -11,6 +11,8 @@ import dev.sid.gfx.Sprite;
 import dev.sid.gfx.SpriteSheet;
 import dev.sid.launcher.Game;
 import dev.sid.level.Room;
+import dev.sid.particles.StarReleaseParticle;
+import dev.sid.particles.StarSliceLineTrailParticle;
 import dev.sid.states.GameState;
 
 public class Player extends Entity
@@ -54,8 +56,9 @@ public class Player extends Entity
 	private int manaCount, maxManaCount; // temp
 	
 	public StarSlice activeStarSlice;
-	public int starSliceChargeTimer, starSliceChargeTime;
 	public boolean chargingStarSlice, starSlicing;
+	public int starSliceChargeTimer, starSliceChargeTime;
+	public boolean startedChargingParticle;
 	
 	// ARCHIVE
 	// Spell Cast (GONE AND MAYBE SOON FORGOTTEN)
@@ -155,8 +158,9 @@ public class Player extends Entity
 		manaCount = maxManaCount = 3;
 		
 		chargingStarSlice = false;
-		starSliceChargeTimer = 0; starSliceChargeTime = 60;
+		starSliceChargeTimer = 0; starSliceChargeTime = 90;
 		activeStarSlice = null;
+		startedChargingParticle = false;
 		
 //		clickedSpellCast = false;
 //		isCasting = false; spellCasted = false;
@@ -196,14 +200,18 @@ public class Player extends Entity
 				walkState = PlayerState.SPRINTING;
 				walkDir = +1;
 				
-				if(attackState != PlayerState.ATTACKING) dir = +1;
+				if(attackState != PlayerState.ATTACKING
+						&& attackState != PlayerState.STAR_SLICING)
+					dir = +1;
 			}
 			else if(Game.keyInput.left.pressing)
 			{
 				walkState = PlayerState.SPRINTING;
 				walkDir = -1;
 				
-				if(attackState != PlayerState.ATTACKING) dir = -1;
+				if(attackState != PlayerState.ATTACKING
+						&& attackState != PlayerState.STAR_SLICING)
+					dir = -1;
 			}
 		}
 		
@@ -254,6 +262,12 @@ public class Player extends Entity
 		if(chargingStarSlice)
 		{
 			starSliceChargeTimer++;
+			
+			if(!startedChargingParticle)
+			{
+				new StarSliceChargingParticle(this);
+				startedChargingParticle = true;
+			}
 		}
 		if(!chargingStarSlice)
 		{
@@ -262,8 +276,12 @@ public class Player extends Entity
 				attackState = PlayerState.STAR_SLICING;
 				new StarSlice(this); // initiate star slice
 				starSlicing = true;
+				
+				new StarSliceLineTrailParticle(this); // starslice white trail
+				new StarReleaseParticle(this); // player particle (might delete later)
 			}
 			starSliceChargeTimer = 0;
+			startedChargingParticle = false;
 		}
 		  // end
 		if(attackState == PlayerState.STAR_SLICING && activeStarSlice == null)
@@ -279,10 +297,7 @@ public class Player extends Entity
 			// dont attack if casting
 			if(isSliding || starSlicing ||
 					(chargingStarSlice && starSliceChargeTimer >= starSliceChargeTime))
-			{
-				System.out.println("returned");
 				return;
-			}
 			
 			// raise mana on every hit
 			// TODO: rn mana regenerates even if u hit air
@@ -326,8 +341,6 @@ public class Player extends Entity
 			slideVel = slideSpeed;
 		}
 		
-		System.out.println(canAttack);
-		
 		// ARCHIVES
 		// spell cast
 //		if(clickedSpellCast)
@@ -355,7 +368,8 @@ public class Player extends Entity
 			else if(walkState == PlayerState.IDLE || isAttacking)
 				sprintVel = 0;
 			
-			xMove = sprintVel;
+			if(!starSlicing) // move only if
+				xMove = sprintVel;
 		}
 		
 		
@@ -369,9 +383,12 @@ public class Player extends Entity
 			yvel = -jumpVel;
 		}
 		
-		if(jumpState == PlayerState.JUMPING && !holdingJump)
+		if(jumpState == PlayerState.JUMPING && !holdingJump) // quit rising if released jump halfway
 			yvel = 0;
-
+		
+		if(starSlicing) // freeze when star slicing
+			yvel = 0;
+		
 		yMove = yvel;
 		
 		
@@ -519,7 +536,7 @@ public class Player extends Entity
 			if(dir == +1) anSlash.getFrame().draw(g, x - slashXO + (Game.UNIT*2), y);
 		}
 		
-		if(starSliceChargeTimer > 0)
+		if(GameState.showHitbox && starSliceChargeTimer > 0)
 		{
 			g.setColor(Color.GRAY);
 			Rect.drawFilledRectangle(g, getX()+cx+Game.UNIT, getY()+cy-Game.UNIT,
@@ -530,11 +547,12 @@ public class Player extends Entity
 			Rect.drawFilledRectangle(g, getX()+cx+Game.UNIT, getY()+cy-Game.UNIT+20-part,
 					8, part);
 		}
-		if(activeStarSlice != null)
-		{
-			activeStarSlice.renderSlice(g);
-		}
 		
+		// TODO: bring this back here instead of on UI
+//		if(activeStarSlice != null)
+//		{
+//			activeStarSlice.renderSlice(g);
+//		}
 		
 		
 		// debug
@@ -561,8 +579,11 @@ public class Player extends Entity
 		for(int i = 0; i < health; i++) {
 			int dy = i%2==1 ? 4 : 0; // to create zig-zag look
 			healthIcon.drawOnScreen(g, (i+2) * Game.UNIT / 2, Game.UNIT * 3/4 + dy);
-			
 		}
+		
+		if(activeStarSlice != null)
+			activeStarSlice.renderSlice(g);
+		// TODO: did this here so thestar sprite somehow draws over the white trail line particles
 	}
 	
 	public CameraBound getCurrentBound()

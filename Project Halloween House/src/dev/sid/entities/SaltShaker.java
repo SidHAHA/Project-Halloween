@@ -59,7 +59,7 @@ public class SaltShaker extends Entity implements Enemy
 		
 		hitbox = new Rect(16, 16, 64-32, 80-16);
 		cx = 30; cy = 48; 
-		health = 4;
+		health = 6;
 		
 //		state = State.PREPARING_HOP;
 		state = State.PUFFED;
