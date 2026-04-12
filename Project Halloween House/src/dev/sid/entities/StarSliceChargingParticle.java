@@ -64,13 +64,13 @@ public class StarSliceChargingParticle extends Particle
 		}
 		
 		// for when charging leads to releasing star slice
-		else if(!player.chargingStarSlice && player.starSlicing)
+		else if(!player.chargingStarSlice && player.isStarSlicing())
 		{
 			// TODO: do smth cool
 			ended = true;
 		}
 		// for when charging leads to cancelled star slice
-		else if(!player.chargingStarSlice && !player.starSlicing)
+		else if(!player.chargingStarSlice && !player.isStarSlicing())
 		{
 			// TODO: do smth cool
 			ended = true;
@@ -92,7 +92,7 @@ public class StarSliceChargingParticle extends Particle
 						(int) (y + l.y), 2, 16);
 			}
 		}
-		else if(!player.chargingStarSlice && player.starSlicing)
+		else if(!player.chargingStarSlice && player.isStarSlicing())
 		{
 			for(Line l : lines)
 			{

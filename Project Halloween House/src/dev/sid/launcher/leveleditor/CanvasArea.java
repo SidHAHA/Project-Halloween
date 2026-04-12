@@ -50,7 +50,7 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 	{
 		// UI
 		canvas = new Canvas();
-		canvas.setSize(new Dimension((canvWidth + TileSelector.tsWidth) * UNIT, canvHeight * UNIT));
+		canvas.setSize(new Dimension(canvWidth*UNIT + TileSelector.tsWidth, canvHeight * UNIT));
 		
 		canvas.addMouseListener(this);
 		canvas.addMouseMotionListener(this);
@@ -78,8 +78,8 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 		g = bs.getDrawGraphics();
 		g.clearRect(0, 0, canvWidth * UNIT, canvHeight * UNIT);
 		
-		drawCanvas();
 		TileSelector.drawTS(g);
+		drawCanvas();
 		
 		g.dispose();
 		bs.show();
@@ -118,7 +118,17 @@ public class CanvasArea implements MouseListener, MouseMotionListener, KeyListen
 	}
 	private void drawTextureMap(Graphics g)
 	{
-		g.drawImage(LevelEditor.currentLevel.tileTexture, -viewX, -viewY, null);
+		BufferedImage texture = LevelEditor.currentLevel.tileTexture;
+		if(viewX < 0) viewX = 0;
+		if(viewX > texture.getWidth()-canvWidth*UNIT) viewX = texture.getWidth()-canvWidth*UNIT;
+		if(viewY < 0) viewY = 0;
+		if(viewY > texture.getHeight()-canvHeight*UNIT) viewY = texture.getHeight()-canvHeight*UNIT;
+			
+		BufferedImage subTexture = LevelEditor.currentLevel.tileTexture.getSubimage
+				(viewX, viewY, canvWidth*UNIT, canvHeight*UNIT);
+		g.drawImage(subTexture, 0, 0, null);
+
+//		g.drawImage(LevelEditor.currentLevel.tileTexture, -viewX, -viewY, null);
 	}
 	private void drawCamBounds(Graphics g)
 	{

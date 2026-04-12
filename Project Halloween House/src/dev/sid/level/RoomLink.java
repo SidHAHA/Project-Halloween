@@ -24,6 +24,15 @@ public class RoomLink
 		room.roomLinks.add(this);
 	}
 	
+	public static void linkRooms(Room room1, int s1, int x01, int l1, 
+						Room room2, int s2, int x02, int l2)
+	{
+		RoomLink rl1 = new RoomLink(room1, s1, x01, l1);
+		RoomLink rl2 = new RoomLink(room2, s2, x02, l2);
+		
+		rl1.linkWith(rl2);
+	}
+	
 	public boolean playerCanWarp()
 	{
 		if(Room.currentRoom != this.room) return false;

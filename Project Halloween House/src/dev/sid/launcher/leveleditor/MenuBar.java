@@ -1,14 +1,19 @@
 package dev.sid.launcher.leveleditor;
 
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 
+import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JRadioButton;
+import javax.swing.JTextField;
 
 public class MenuBar implements ActionListener
 {
@@ -23,6 +28,11 @@ public class MenuBar implements ActionListener
 	private static JMenuItem tilesets;
 	private static JMenuItem blockMap, textureMap, cameraMap, entities, objects, bgfg;
 	private static JMenuItem showBlocks, showCamBounds; // and stuff like showcambounds, etc
+	
+	// POPUP WINDOWS
+	// TODO: resize level popup
+	private JDialog resizePopup;
+	private JTextField resizeWidth, resizeHeight;
 	
 	public void initMenuBar(JFrame frame)
 	{
@@ -116,6 +126,21 @@ public class MenuBar implements ActionListener
 			}
 			LevelEditor.currentLevel.saveFile();
 			System.out.println("saved :3");
+		}
+		
+		// edit
+		if(e.getSource() == resize)
+		{
+			JDialog resizePopup = new JDialog(LevelEditor.frame, "Resize Level");
+			resizePopup.add(new JLabel("CHANGE THIS ASAP"));
+			resizePopup.setLayout(new GridLayout(3, 3));
+			resizePopup.add(new JRadioButton());
+			resizePopup.add(new JRadioButton());
+			resizePopup.add(new JRadioButton());
+			
+			resizePopup.setSize(200, 200);
+			resizePopup.setLocationRelativeTo(LevelEditor.frame);
+			resizePopup.setVisible(true);
 		}
 		
 		// modes

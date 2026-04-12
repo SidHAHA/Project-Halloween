@@ -16,6 +16,8 @@ public class GameState extends State
 {
 	// debug options
 	public static boolean gridEnabled, showHitbox;
+	public static boolean debugGhost;
+	public static int debugSpeedCount;
 	
 	// temporary
 	private static Player player;
@@ -24,76 +26,12 @@ public class GameState extends State
 	
 	public GameState()
 	{
-		gridEnabled = showHitbox= false;
+		gridEnabled = showHitbox = debugGhost = false;
+		debugSpeedCount = 0;
 		
 		player = new Player();
 		camera = new Camera();
 		camera.focusOn(player);
-		
-//		// ENTRANCE HALLWAYS AREA
-//		// entrance 01
-//		entr01 = new Room("entrance01");
-//		r12 = new RoomLink(entr01, RoomLink.R, 3, 3);
-//		entr01.addEntityAtUnit(new WhippingVase(), 100, 4);
-//		entr01.addEntityAtUnit(new WhippingVase(), 10, 4);
-//		for(int i = 0; i < 3; i++)
-//			entr01.addEntityAtUnit(new FallingPlate(), i*2+28, 2);
-//		
-//		for(int i = 0; i < 4; i++)
-//			entr01.addObject(new EntranceWallTorch(), i*8+14, 5);
-//		for(int i = 0; i < 8; i++)
-//			entr01.addObject(new EntranceWallTorch(), i*8+74, 5);
-//		entr01.addObject(new PeepingPainting(0), 38, 5);
-//		entr01.addObject(new PeepingPainting(1), 54, 5);
-//		entr01.addObject(new PeepingPainting(2), 68, 4);
-//		
-//		// entrance 02
-//		entr02 = new Room("entrance02");
-//		
-//		entr02.addEntityAtUnit(new Shoe(0), 16, 8);
-//		entr02.addEntityAtUnit(new Shoe(1), 20, 8);
-//		for(int i = 0; i < 13; i++)
-//			entr02.addEntityAtUnit(new FallingPlate(), 2+i, 4);
-//		r21 = new RoomLink(entr02, RoomLink.L, 13, 3);
-//		ek1 = new RoomLink(entr02, RoomLink.R, 1, 8);
-//		
-//		r12.linkWith(r21);
-//		
-//		
-//		// KITCHEN AREA
-//		kitchenTest = new Room("kitchen test 01");
-//		ke1 = new RoomLink(kitchenTest, RoomLink.L, 5, 3);
-//		b12 = new RoomLink(kitchenTest, RoomLink.U, 16, 3);
-//		b23 = new RoomLink(kitchenTest, RoomLink.R, 5, 3);
-//		b15 = new RoomLink(kitchenTest, RoomLink.D, 16, 3);
-//
-//		kitchenTestUp = new Room("kitchen test 02");
-//		b21 = new RoomLink(kitchenTestUp, RoomLink.D, 4, 3);
-//		kitchenTest.addEntityAtUnit(new KettleBlobShooter(), 10, 4);
-//		
-//		kitchenTestBottom = new Room("kitchen test 05");
-//		b51 = new RoomLink(kitchenTestBottom, RoomLink.U, 9, 3);
-//		
-//		kitchenTest2 = new Room("kitchen test 03");
-//		b32 = new RoomLink(kitchenTest2, RoomLink.L, 5, 4);
-//		b34 = new RoomLink(kitchenTest2, RoomLink.R, 6, 3);
-//		kitchenTest2.addObject(new SteamGeyser(119), 4, 9); // their wait time is 120 ticks
-//		kitchenTest2.addObject(new SteamGeyser(00), 8, 9);
-//		kitchenTest2.addObject(new SteamGeyser(119), 12, 9);
-//		
-//		kitchenTest3 = new Room("kitchen test 04");
-//		b43 = new RoomLink(kitchenTest3, RoomLink.L, 4, 4);
-//		
-//		ek1.linkWith(ke1);
-//		b12.linkWith(b21);
-//		b15.linkWith(b51);
-//		b23.linkWith(b32);
-//		b34.linkWith(b43);
-//		
-////		entr01.addEntityAtUnit(player, 4, 4);
-////		Room.setRoom(entr01);
-//		kitchenTest2.addEntityAtUnit(player, 6, 6);
-//		Room.setRoom(kitchenTest2);
 		
 		LevelManager levelManager = new LevelManager();
 		levelManager.initLevels();
@@ -109,6 +47,19 @@ public class GameState extends State
 		
 		if(Game.keyInput.grid.clicked) gridEnabled = !gridEnabled;
 		if(Game.keyInput.hitbox.clicked) showHitbox = !showHitbox;
+		if(Game.keyInput.ghost.clicked) debugGhost = !debugGhost;
+		if(Game.keyInput.speed.clicked)
+		{
+			debugSpeedCount++;
+			debugSpeedCount %= 3;
+			if(debugSpeedCount == 0)
+				player.ghostSpeed = 4;
+			else if(debugSpeedCount == 1)
+				player.ghostSpeed = 8;
+			else if(debugSpeedCount == 2)
+				player.ghostSpeed = 16;
+			
+		}
 		
 		displayCursorBlockLocation();
 		
@@ -138,22 +89,22 @@ public class GameState extends State
 		GameState.getPlayer().drawInterface(g);
 	}
 	
-	private void showGrid(Graphics g)
+	private void showGrid(Graphics g) // debug option
 	{
 		g.setColor(Color.red);
 		for(int i = 0; i < Game.WIDTH; i++) { // vertical
-			g.drawLine((i * Game.UNIT - (camera.camX % Game.UNIT)) * Game.SCALE, 0,
-					(i * Game.UNIT - (camera.camX % Game.UNIT)) * Game.SCALE, Game.HEIGHT * Game.UNIT * Game.SCALE);
+			g.drawLine((i * Game.UNIT - (camera.camX % Game.UNIT)), 0,
+					(i * Game.UNIT - (camera.camX % Game.UNIT)), Game.HEIGHT * Game.UNIT);
 		}
 		for(int j = 0; j < Game.HEIGHT; j++) { // horizontal
-			g.drawLine(0, (j * Game.UNIT - (camera.camY % Game.UNIT)) * Game.SCALE,
-					Game.WIDTH*Game.UNIT*Game.SCALE, (j * Game.UNIT - (camera.camY % Game.UNIT)) * Game.SCALE);
+			g.drawLine(0, (j * Game.UNIT - (camera.camY % Game.UNIT)),
+					Game.WIDTH*Game.UNIT, (j * Game.UNIT - (camera.camY % Game.UNIT)));
 		}
 		
 		highliteCursorUnit(g);
 	}
 	
-	private void displayCursorBlockLocation()
+	private void displayCursorBlockLocation() // debug option
 	{
 		if(gridEnabled)
 		{
@@ -164,14 +115,14 @@ public class GameState extends State
 		}
 		else Game.setWindowTitle(Game.title);
 	}
-	private void highliteCursorUnit(Graphics g)
+	private void highliteCursorUnit(Graphics g) // debug option
 	{
 		if(gridEnabled)
 		{
 			g.setColor(Color.YELLOW);
-			g.drawRect((int) (Game.mouseInput.getXPixel() / Game.UNIT) * Game.UNIT * Game.SCALE,
-					(int) (Game.mouseInput.getYPixel() / Game.UNIT) * Game.UNIT * Game.SCALE,
-					Game.UNIT * Game.SCALE, Game.UNIT * Game.SCALE);
+			g.drawRect((int) (Game.mouseInput.getXPixel() / Game.UNIT) * Game.UNIT,
+					(int) (Game.mouseInput.getYPixel() / Game.UNIT) * Game.UNIT,
+					Game.UNIT, Game.UNIT);
 		}
 	}
 	

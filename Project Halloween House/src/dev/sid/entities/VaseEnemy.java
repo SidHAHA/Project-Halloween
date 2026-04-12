@@ -20,7 +20,7 @@ public class VaseEnemy extends Entity
 	{
 		super();
 		
-		health = 5; 
+		health = 25; 
 		hitbox = new Rect(8, 39, 33, 25);
 		
 		ss = new SpriteSheet("res/Images/Sprites/Temp/mummy vase enemy.png");

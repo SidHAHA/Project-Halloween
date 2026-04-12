@@ -72,7 +72,7 @@ public class BrickBlock extends Object
 	@Override
 	public void render(Graphics g)
 	{
-		g.setColor(new Color(200, 0, 150));
+		g.setColor(new Color(250, 20, 70));
 		if(!broken)
 			Rect.drawFilledRectangle(g, (int) x, (int) y, w, h);
 		

@@ -1,7 +1,10 @@
 package dev.sid.launcher;
 
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferStrategy;
+import java.awt.image.BufferedImage;
 
 import dev.sid.inputs.KeyInput;
 import dev.sid.inputs.MouseInput;
@@ -11,8 +14,9 @@ import dev.sid.states.State;
 public class Game implements Runnable
 {
 	public static final int UNIT = 32;
-	public static int SCALE = 1;
-	public static int WIDTH = 18, HEIGHT = 10;
+	public static int SCALE = 2;
+//	public static int WIDTH = 18, HEIGHT = 10;
+	public static int WIDTH = 22, HEIGHT = 14;
 	
 	private boolean running = false;
 	private Thread thread;
@@ -33,7 +37,9 @@ public class Game implements Runnable
 	{
 		title = "Playing With Camera";
 		
-		window = new Window(title, WIDTH * UNIT * SCALE, HEIGHT * UNIT * SCALE);
+		float windowScaleErrorFactor = 1.5f; // affine transform is perfect pixel, java awt is bigger fsr
+		window = new Window(title, (int) (WIDTH * UNIT * SCALE / windowScaleErrorFactor),
+				(int) (HEIGHT * UNIT * SCALE / windowScaleErrorFactor));
 		window.create();
 		
 		keyInput = new KeyInput();
@@ -68,11 +74,24 @@ public class Game implements Runnable
 		}
 		
 		g = bs.getDrawGraphics();
-		g.clearRect(0, 0, WIDTH * UNIT * SCALE, HEIGHT * UNIT * SCALE);
+		
+		BufferedImage screen = new BufferedImage(WIDTH*UNIT, HEIGHT*UNIT, BufferedImage.TYPE_INT_ARGB);
+							// final image to be displayed, containing all screen content
+		Graphics g0 = screen.getGraphics();
+		
+		g0.clearRect(0, 0, WIDTH * UNIT, HEIGHT * UNIT);
+		
+		State.currentState.render(g0); // game drawings
 		
 		
-		State.currentState.render(g); // game drawings
-		
+		Graphics2D g2 = (Graphics2D) g.create();
+		AffineTransform at = new AffineTransform();
+		at.translate(0, 0);
+		at.scale(SCALE, SCALE);
+		g2.setTransform(at);
+		g2.clearRect(0, 0, WIDTH*UNIT, HEIGHT*UNIT);
+		g2.drawImage(screen, 0, 0, null);
+		g2.dispose();
 		
 		g.dispose();
 		bs.show();
@@ -98,6 +117,7 @@ public class Game implements Runnable
 			{ // well theres no way this would ever be >1 but im a pussy so just do your thang algorithm
 				tick();
 				render();
+				
 				delta--; // since ticked, number of frames left to tick decreases
 			}
 		}

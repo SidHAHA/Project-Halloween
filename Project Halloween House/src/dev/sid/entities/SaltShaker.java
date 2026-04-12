@@ -12,7 +12,7 @@ import dev.sid.launcher.Game;
 import dev.sid.level.Room;
 import dev.sid.states.GameState;
 
-public class SaltShaker extends Entity implements Enemy
+public class SaltShaker extends Entity
 {
 	private SpriteSheet ss;
 	private Sprite sprite;
@@ -59,7 +59,7 @@ public class SaltShaker extends Entity implements Enemy
 		
 		hitbox = new Rect(16, 16, 64-32, 80-16);
 		cx = 30; cy = 48; 
-		health = 6;
+		health = 50;
 		
 //		state = State.PREPARING_HOP;
 		state = State.PUFFED;
@@ -72,13 +72,15 @@ public class SaltShaker extends Entity implements Enemy
 		
 		hopPrepTimer = hopPrepTime = 20; 
 		hopped = false;
-		hopRestTimer = 0; hopRestTime = 120; chaseHopRestTime = 10;
+		hopRestTimer = 0; hopRestTime = 60; chaseHopRestTime = 5;
 		
-		puffTimer = 0; puffTime = 60;
-		sprayTimer = 0; sprayTime = 60;
-		restTimer = 0; restTime = 30;
-		sprayCooldownTimer = 0; sprayCooldownTime = 60 * 4;
+		puffTimer = 0; puffTime = 20;
+		sprayTimer = 0; sprayTime = 40;
+		restTimer = 0; restTime = 10;
+		sprayCooldownTimer = 0; sprayCooldownTime = 60 * 3;
 		onSprayCooldown = false; // initially true
+		
+//		addHurtbox(hitbox, 2);
 	}
 	
 	@Override
@@ -224,6 +226,8 @@ public class SaltShaker extends Entity implements Enemy
 		
 		move();
 		
+		GameState.getPlayer().hurtContactDamage(this, hitbox, 1);
+		
 		tickInvinceTimer();
 	}
 	
@@ -281,16 +285,9 @@ public class SaltShaker extends Entity implements Enemy
 		}
 	}
 	
-	// enemy properties
-	@Override
-	public boolean damageOnContact() {
-		return true;
-	}
-	@Override
-	public Rect getHurtbox()
-	{
-		return hitbox;
-	}
+	// ENEMY PROPERTIES
+//	@Override public boolean damageOnContact() {return true;}
+//	@Override public Rect getHurtbox() {return hitbox;}
 	
 	private boolean playerInRadius(float radius)
 	{
@@ -302,7 +299,7 @@ public class SaltShaker extends Entity implements Enemy
 	}
 }
 
-class SaltGrain extends Entity implements Enemy
+class SaltGrain extends Entity
 {
 	private int size = 8; // common size
 	
@@ -334,6 +331,8 @@ class SaltGrain extends Entity implements Enemy
 		tick = 0;
 		
 		colorOpacity = 255;
+		
+//		addHurtbox(hitbox, 2);
 	}
 	
 	@Override
@@ -369,6 +368,8 @@ class SaltGrain extends Entity implements Enemy
 		xMove = vx;
 		yMove = vy;
 		move();
+		
+		GameState.getPlayer().hurtContactDamage(this, hitbox, 1);
 	}
 
 	@Override
@@ -383,12 +384,12 @@ class SaltGrain extends Entity implements Enemy
 	}
 
 	// enemy methods
-	@Override
-	public boolean damageOnContact() {
-		return true;
-	}
-	@Override
-	public Rect getHurtbox() {
-		return new Rect(0, 0, size, size);
-	}
+//	@Override
+//	public boolean damageOnContact() {
+//		return true;
+//	}
+//	@Override
+//	public Rect getHurtbox() {
+//		return new Rect(0, 0, size, size);
+//	}
 }

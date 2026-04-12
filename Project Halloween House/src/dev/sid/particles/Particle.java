@@ -10,6 +10,8 @@ public abstract class Particle
 	protected int x, y; // reference point for any particle effect
 	public boolean ended;
 	
+	public boolean overEntities;
+	
 	public Particle(int x, int y)
 	{
 		this.x = x;
@@ -18,6 +20,8 @@ public abstract class Particle
 		ended = false;
 		
 		particles.add(this);
+		
+		overEntities = true;
 	}
 	
 	public abstract void tick();
@@ -36,9 +40,16 @@ public abstract class Particle
 			p.tick();
 	}
 	
-	public static void renderParticles(Graphics g)
+	public static void renderParticlesUnder(Graphics g)
 	{
 		for(Particle p : particles)
-			p.render(g);
+			if(!p.overEntities)
+				p.render(g);
+	}
+	public static void renderParticlesOver(Graphics g)
+	{
+		for(Particle p : particles)
+			if(p.overEntities)
+				p.render(g);
 	}
 }

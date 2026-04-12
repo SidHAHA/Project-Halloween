@@ -3,7 +3,6 @@ package dev.sid.gfx;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 
-import dev.sid.launcher.Game;
 import dev.sid.states.GameState;
 
 public class Rect
@@ -20,15 +19,21 @@ public class Rect
 	
 	public void show(Graphics g, float x, float y)
 	{
-		g.drawRect( (int) (x + xOffset - GameState.getCamera().camX) * Game.SCALE,
-					(int) (y + yOffset - GameState.getCamera().camY) * Game.SCALE,
-					(width) * Game.SCALE, (height) * Game.SCALE);
+		g.drawRect( (int) (x + xOffset - GameState.getCamera().camX),
+					(int) (y + yOffset - GameState.getCamera().camY),
+					(width), (height));
+	}
+	public void showFilled(Graphics g, float x, float y)
+	{
+		g.fillRect( (int) (x + xOffset - GameState.getCamera().camX),
+					(int) (y + yOffset - GameState.getCamera().camY),
+					(width), (height));
 	}
 	
 	public static void drawFilledRectangle(Graphics g, int x, int y, int width, int height)
 	{
-		g.fillRect((x - GameState.getCamera().camX) * Game.SCALE, (y - GameState.getCamera().camY) * Game.SCALE,
-				width * Game.SCALE, height * Game.SCALE);
+		g.fillRect((x - GameState.getCamera().camX), (y - GameState.getCamera().camY),
+				width, height);
 	}
 	
 	public boolean intersectsWith(Rect rect, int x1, int y1, int x2, int y2)

@@ -7,6 +7,7 @@ import dev.sid.entities.KettleBlobShooter;
 import dev.sid.entities.Player;
 import dev.sid.gfx.Sprite;
 import dev.sid.gfx.SpriteSheet;
+import dev.sid.states.GameState;
 
 public class CoffeeBlob extends Entity
 {
@@ -52,6 +53,8 @@ public class CoffeeBlob extends Entity
 		yMove = yU;
 		
 		move();
+		
+		GameState.getPlayer().hurtContactDamage(this, hitbox, 1);
 	}
 	
 	@Override

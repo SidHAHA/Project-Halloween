@@ -9,6 +9,7 @@ import dev.sid.launcher.Game;
 
 public class StarReleaseParticle extends Particle
 {
+	// TODO: use this for some sort of power up gain effect, instead of for star slice attack
 	private class Star
 	{
 		float x, y;

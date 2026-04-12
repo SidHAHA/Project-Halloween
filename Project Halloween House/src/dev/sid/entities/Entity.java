@@ -76,7 +76,7 @@ public abstract class Entity
 	public void die()
 	{
 		dead = true;
-//		new Explosion(getX()+Game.UNIT/2, getY()-Game.UNIT/2);
+		new Explosion(getX()+Game.UNIT/2, getY()-Game.UNIT/2);
 	}
 	
 	public void knock(float xkb, float ykb)
@@ -189,7 +189,8 @@ public abstract class Entity
 	{
 		// if theres a block 1 pixel below, then its grounded
 		return ( Room.currentRoom.getBlockMap().blockAt(getLeftX(), getBottomY() + 1)
-				|| Room.currentRoom.getBlockMap().blockAt(getRightX(), getBottomY() + 1) );
+				|| Room.currentRoom.getBlockMap().blockAt(getRightX(), getBottomY() + 1) )
+				&& yvel >= 0; // TODO: new && added... beware!@*(!!
 	}
 	
 	public int getX()

@@ -16,13 +16,48 @@ public class Camera
 	private Entity focus;
 	
 	private int focusX, focusY;
-	public int camX, camY;
+	private int preCamX, preCamY;
 	private int targetX, targetY;
-	
 	private int speedX = 1, speedY = 1;
 	
+	public int camX, camY;				// FINAL CAM OUTPUT
+	
+	// screenshake
+	private int shakeTime, shakeTimer;
+	private boolean shaking;
+	private int xShakeStrength, yShakeStrength; // 0 -> no shake, 1 -> subtle, 2 -> mid, 3 -> strong
+	private int shakeOffsetX, shakeOffsetY;
+	
+	
 	// debug
-	private boolean frozen = false;
+	private boolean frozen = false; // press O to freeze cam at a spot
+	
+	
+	public void initiateScreenShake(int shakeTime, int xStrength, int yStrength)
+	{
+		this.shakeTime = shakeTime;
+		xShakeStrength = xStrength;
+		yShakeStrength = yStrength;
+		
+		shaking = true;
+	}
+	private void updateScreenShake()
+	{
+		if(!shaking) return;
+		
+		shakeOffsetX = (((shakeTimer/2) % 2)*2 -1) * xShakeStrength; // makes it either -1 or 1 times shakestrength
+		shakeOffsetY = (((shakeTimer/2) % 2)*2 -1) * yShakeStrength;
+		
+		shakeTimer++;
+		if(shakeTimer > shakeTime)
+		{
+			shakeTimer = 0;
+			shakeTime = 0;
+			
+			shakeOffsetX = shakeOffsetY = 0;
+			shaking = false;
+		}
+	}
 	
 	private void getFocus()
 	{
@@ -59,11 +94,16 @@ public class Camera
 		}
 		
 		
-//		faceCamToPlayerDir();
+//		faceCamToPlayerDir(); // TODO: this works but need smooth transition (for everything tbh)
 		
 		moveToTarget();
 		
 		clamp();
+		
+		updateScreenShake(); // screenshake can override clamp
+		
+		camX = preCamX + shakeOffsetX;
+		camY = preCamY + shakeOffsetY;
 	}
 	
 	private void moveToTarget()
@@ -79,35 +119,35 @@ public class Camera
 //			System.out.println("CHANGED BOUND");
 		}
 		if(!changingMode) {
-			camX = targetX;
-			camY = targetY;
+			preCamX = targetX;
+			preCamY = targetY;
 			return;
 		}
 		
-		if(Math.abs(camX - targetX) > Game.UNIT * Game.WIDTH)
-			camX = targetX;
+		if(Math.abs(preCamX - targetX) > Game.UNIT * Game.WIDTH)
+			preCamX = targetX;
 		else {
-			if(camX > targetX) camX -= speedX;
-			if(camX < targetX) camX += speedX;
+			if(preCamX > targetX) preCamX -= speedX;
+			if(preCamX < targetX) preCamX += speedX;
 		}
 		
-		if(Math.abs(camY - targetY) > Game.UNIT * Game.HEIGHT * 5/3)
-			camY = targetY;
+		if(Math.abs(preCamY - targetY) > Game.UNIT * Game.HEIGHT * 5/3)
+			preCamY = targetY;
 		else {
-			if(camY > targetY) camY -= speedY;
-			if(camY < targetY) camY += speedX;
+			if(preCamY > targetY) preCamY -= speedY;
+			if(preCamY < targetY) preCamY += speedX;
 		}
 		
-		if(camX == targetX && camY == targetY)
+		if(preCamX == targetX && preCamY == targetY)
 			changingMode = false;
 		
 		
 		// TEMPORARY (TODO: remove and then fix the smooth camera flow towards )
-		camX = targetX;
-		camY = targetY;
+		preCamX = targetX;
+		preCamY = targetY;
 	}
 	
-	private void faceCamToPlayerDir()
+	private void faceCamToPlayerDir() // TODO: shifts based on player face
 	{
 		if(focus instanceof Player == false)
 			return;
@@ -119,12 +159,12 @@ public class Camera
 	
 	private void clamp()
 	{
-		if(camX < 0) camX = 0;
-		if(camY < 0) camY = 0;
-		if(camX + (Game.WIDTH * Game.UNIT) > Room.currentRoom.getWidth() * Game.UNIT)
-			camX = (Room.currentRoom.getWidth() - Game.WIDTH) * Game.UNIT;
-		if(camY + (Game.HEIGHT * Game.UNIT) > Room.currentRoom.getHeight() * Game.UNIT)
-			camY = (Room.currentRoom.getHeight() - Game.HEIGHT) * Game.UNIT;
+		if(preCamX < 0) preCamX = 0;
+		if(preCamY < 0) preCamY = 0;
+		if(preCamX + (Game.WIDTH * Game.UNIT) > Room.currentRoom.getWidth() * Game.UNIT)
+			preCamX = (Room.currentRoom.getWidth() - Game.WIDTH) * Game.UNIT;
+		if(preCamY + (Game.HEIGHT * Game.UNIT) > Room.currentRoom.getHeight() * Game.UNIT)
+			preCamY = (Room.currentRoom.getHeight() - Game.HEIGHT) * Game.UNIT;
 	}
 	
 	public void focusOn(Entity e)

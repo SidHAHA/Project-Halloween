@@ -33,7 +33,7 @@ public class Shoe extends Entity
 		spNormal = ss.get(1, type + 1);
 		spSqueezed = ss.get(2, type + 1);
 		
-		health = 2;
+		health = 20;
 		hitbox = new Rect(0, 0, Game.UNIT, Game.UNIT);
 		dir = 1;
 		

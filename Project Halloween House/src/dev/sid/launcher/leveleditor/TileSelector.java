@@ -12,7 +12,7 @@ import dev.sid.utils.ImageLoader;
 public class TileSelector
 {
 	public static final int UNIT = 32;
-	public static final int tsWidth = 4, tsHeight = CanvasArea.canvHeight;
+	public static final int tsWidth = 4*UNIT, tsHeight = CanvasArea.canvHeight;
 	
 	public static BufferedImage currentTileSet;
 	public static BufferedImage currentTile;
@@ -26,18 +26,20 @@ public class TileSelector
 	{
 		int xu0 = CanvasArea.canvWidth;
 		
+//		int tsWidth
+		
 		g.setColor(Color.WHITE);
-		g.fillRect(xu0 * UNIT, 0, tsWidth * UNIT, tsHeight * UNIT); // white bg
+		g.fillRect(xu0 * UNIT, 0, tsWidth, tsHeight * UNIT); // white bg
 		
 		if(currentTileSet != null) {
 			g.drawImage(currentTileSet, xu0*UNIT - viewX, -viewY, null);
 			
 			// grid
 			g.setColor(new Color(0, 0, 0, 50));
-			for(int i = 0; i < tsWidth; i++) // vertical lines
+			for(int i = 0; i < (int) (tsWidth / UNIT); i++) // vertical lines
 				g.drawLine((xu0+i)*UNIT, 0, (xu0+i)*UNIT, tsHeight*UNIT);
 			for(int j = 0; j < tsHeight; j++) // horizontal lines
-				g.drawLine(xu0*UNIT, j*UNIT, (xu0+tsWidth)*UNIT, j*UNIT);
+				g.drawLine(xu0*UNIT, j*UNIT, (xu0)*UNIT+tsWidth, j*UNIT);
 		}
 		
 		if(cursorOnTS()) { // cursor highlite

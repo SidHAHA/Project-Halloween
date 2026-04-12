@@ -3,8 +3,10 @@ package dev.sid.level;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.awt.image.RasterFormatException;
 import java.util.ArrayList;
 
+import dev.sid.bgfg.ScrollingBackground;
 import dev.sid.camera.CameraBound;
 import dev.sid.entities.Entity;
 import dev.sid.launcher.Game;
@@ -34,6 +36,7 @@ public class Room
 	
 	private BlockMap blockmap;
 	private BufferedImage textureMap;
+	public ScrollingBackground backdrop; // TODO: make this ANY type of background, not just scrolling
 	
 	public ArrayList<Entity> entities, entityAddQueue, entityRemoveQueue;
 	public ArrayList<Object> objects;
@@ -58,6 +61,8 @@ public class Room
 		blockmap.loadMap("res/LevelData/" + lvlName + ".txt");
 		textureMap = ImageLoader.loadImage("res/LevelData/" + lvlName + ".png");
 		loadCamBounds("res/LevelData/" + lvlName + ".txt");
+		
+		backdrop = LevelManager.holdingBG;
 	}
 	
 	private void loadCamBounds(String path)
@@ -102,6 +107,12 @@ public class Room
 			}
 		entityRemoveQueue.clear();
 		// removing entities in reverse order to avoid null error
+		
+		
+		if(backdrop != null)
+		{
+			backdrop.tick();
+		}
 	}
 	
 	public void render(Graphics g)
@@ -109,13 +120,31 @@ public class Room
 //		for(CameraBound cb : camBounds)
 //			cb.show(g);
 		
-		blockmap.renderMap(g);
+		if(backdrop != null)
+		{
+			backdrop.render(g);
+		}
 		
-		BufferedImage screenTexture = textureMap.getSubimage(GameState.getCamera().camX, GameState.getCamera().camY,
-				Game.WIDTH * Game.UNIT, Game.HEIGHT * Game.UNIT);
-		g.drawImage(screenTexture, 0, 0,
-				Game.WIDTH * Game.UNIT * Game.SCALE,
-				Game.HEIGHT * Game.UNIT * Game.SCALE, null);
+		if(GameState.gridEnabled)
+			blockmap.renderMap(g);
+		
+		BufferedImage screenTexture;
+		try {
+			screenTexture = textureMap.getSubimage(GameState.getCamera().camX, GameState.getCamera().camY,
+					Game.WIDTH * Game.UNIT, Game.HEIGHT * Game.UNIT);
+			
+			g.drawImage(screenTexture, 0, 0,
+					Game.WIDTH * Game.UNIT,
+					Game.HEIGHT * Game.UNIT, null);
+		} catch(RasterFormatException e)
+		{
+			screenTexture = textureMap;
+			g.drawImage(screenTexture, -GameState.getCamera().camX, -GameState.getCamera().camY, null);
+//			e.printStackTrace();
+		}
+		
+		
+		Particle.renderParticlesUnder(g); // particles behind entities and objects
 		
 		for(Object o : objects)
 			o.render(g);
@@ -130,7 +159,7 @@ public class Room
 			}
 		}
 		
-		Particle.renderParticles(g);
+		Particle.renderParticlesOver(g); // particle over entities and objects
 	}
 	
 	public static void setRoom(Room newRoom) // for when warping

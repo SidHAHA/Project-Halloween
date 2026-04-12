@@ -39,9 +39,9 @@ public class BlockMap // PART OF A LEVEL CLASS
 				{
 //					g.setColor(new Color(50, 50, 200));
 					g.setColor(new Color(27, 60, 133));
-					g.fillRect( (i * Game.UNIT - GameState.getCamera().camX) * Game.SCALE,
-								(j * Game.UNIT - GameState.getCamera().camY) * Game.SCALE,
-							Game.UNIT * Game.SCALE, Game.UNIT * Game.SCALE);
+					g.fillRect( (i * Game.UNIT - GameState.getCamera().camX),
+								(j * Game.UNIT - GameState.getCamera().camY),
+							Game.UNIT, Game.UNIT);
 				}
 			}
 		}

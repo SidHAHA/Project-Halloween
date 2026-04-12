@@ -12,7 +12,7 @@ import dev.sid.launcher.Game;
 import dev.sid.level.Room;
 import dev.sid.states.GameState;
 
-public class PepperShaker extends Entity implements Enemy
+public class PepperShaker extends Entity
 {
 	private SpriteSheet ss;
 	private Sprite sprite;
@@ -224,6 +224,8 @@ public class PepperShaker extends Entity implements Enemy
 		
 		move();
 		
+		GameState.getPlayer().hurtContactDamage(this, hitbox, 1);
+		
 		tickInvinceTimer();
 	}
 	
@@ -281,17 +283,6 @@ public class PepperShaker extends Entity implements Enemy
 		}
 	}
 	
-	// enemy properties
-	@Override
-	public boolean damageOnContact() {
-		return true;
-	}
-	@Override
-	public Rect getHurtbox()
-	{
-		return hitbox;
-	}
-	
 	private boolean playerInRadius(float radius)
 	{
 		Player p = GameState.getPlayer();
@@ -302,7 +293,7 @@ public class PepperShaker extends Entity implements Enemy
 	}
 }
 
-class PepperGrain extends Entity implements Enemy
+class PepperGrain extends Entity
 {
 	private int size = 8; // common size
 	
@@ -369,6 +360,8 @@ class PepperGrain extends Entity implements Enemy
 		xMove = vx;
 		yMove = vy;
 		move();
+		
+		GameState.getPlayer().hurtContactDamage(this, hitbox, 1);
 	}
 
 	@Override
@@ -380,15 +373,5 @@ class PepperGrain extends Entity implements Enemy
 			Rect.drawFilledRectangle(g, getX()+size/2, getY(), size/2, size);
 		else if(size == 8)
 			Rect.drawFilledRectangle(g, getX()+size/2, getY(), size/2, size);
-	}
-
-	// enemy methods
-	@Override
-	public boolean damageOnContact() {
-		return true;
-	}
-	@Override
-	public Rect getHurtbox() {
-		return new Rect(0, 0, size, size);
 	}
 }
